@@ -1,0 +1,35 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; color: #e6edf3;
+  font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#view { display: block; width: 100vw; height: 100vh; }
+
+#crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+#crosshair::before, #crosshair::after { content: ""; position: absolute; background: #00ff88;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.8); }
+#crosshair::before { width: 14px; height: 2px; left: -7px; top: -1px; }
+#crosshair::after  { width: 2px; height: 14px; left: -1px; top: -7px; }
+
+#hud { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 24px;
+  padding: 6px 16px; background: rgba(0,0,0,.45); border-radius: 6px; font-variant-numeric: tabular-nums; }
+
+.panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 92vw);
+  padding: 24px; background: rgba(13,17,23,.94); border: 1px solid #30363d; border-radius: 10px; }
+.panel h1, .panel h2 { margin: 0 0 4px; }
+.sub { margin: 0 0 16px; color: #8b949e; }
+fieldset { border: 1px solid #30363d; border-radius: 8px; margin: 0 0 14px; padding: 10px 14px; }
+legend { color: #8b949e; padding: 0 4px; }
+label { display: block; margin: 6px 0; }
+select, input[type=number] { display: block; width: 100%; margin-top: 3px; padding: 6px 8px;
+  background: #161b22; color: inherit; border: 1px solid #30363d; border-radius: 6px; font: inherit; }
+small { color: #8b949e; }
+.info { margin: 8px 0 0; color: #7ee2a8; font-size: 13px; }
+button { display: block; width: 100%; margin-top: 8px; padding: 10px; font: inherit; font-weight: 600;
+  background: #238636; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+button:hover { background: #2ea043; }
+button.secondary { background: #30363d; }
+.hint { color: #8b949e; font-size: 13px; margin: 10px 0 0; }
+.warn { color: #e3b341; }
+kbd { padding: 1px 5px; border: 1px solid #30363d; border-radius: 4px; }
+dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 12px 0 16px; }
+dt { color: #8b949e; } dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.hidden { display: none !important; }

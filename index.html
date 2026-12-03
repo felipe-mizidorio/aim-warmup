@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aim Warm-up</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="crosshair" aria-hidden="true"></div>
+
+  <div id="hud" class="hidden">
+    <span>Tempo <b id="hud-time">60</b>s</span>
+    <span>Pontos <b id="hud-score">0</b></span>
+    <span>Precisão <b id="hud-acc">–</b></span>
+  </div>
+
+  <!-- Menu inicial / configuração -->
+  <section id="menu" class="panel">
+    <h1>Aim Warm-up</h1>
+    <p class="sub">Aquecimento de mira para CS2 e Valorant</p>
+
+    <fieldset>
+      <legend>Sensibilidade</legend>
+      <label>Jogo
+        <select id="cfg-game">
+          <option value="cs2">Counter-Strike 2</option>
+          <option value="valorant">Valorant</option>
+        </select>
+      </label>
+      <label>Sensibilidade no jogo
+        <input id="cfg-sens" type="number" step="0.001" min="0.01" />
+      </label>
+      <label>DPI do mouse <small>(só para calcular cm/360°)</small>
+        <input id="cfg-dpi" type="number" step="50" min="100" />
+      </label>
+      <p class="info" id="cfg-info"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Modo</legend>
+      <label><input type="radio" name="mode" value="flick" checked /> Flicks: acerte os alvos o mais rápido possível</label>
+    </fieldset>
+
+    <button id="btn-start">Começar (60 s)</button>
+    <p class="hint">Clique para atirar. <kbd>Esc</kbd> pausa.</p>
+    <p class="hint warn" id="raw-warning" hidden>
+      Seu navegador não liberou o movimento "cru" do mouse. Para a sensibilidade bater,
+      deixe a sensibilidade do Windows em 6/11 e desligue "Aumentar precisão do ponteiro".
+    </p>
+  </section>
+
+  <!-- Pausa -->
+  <section id="pause" class="panel hidden">
+    <h2>Pausado</h2>
+    <button id="btn-resume">Continuar</button>
+    <button id="btn-quit" class="secondary">Voltar ao menu</button>
+  </section>
+
+  <!-- Resultado -->
+  <section id="results" class="panel hidden">
+    <h2>Resultado</h2>
+    <dl id="results-list"></dl>
+    <button id="btn-again">Jogar de novo</button>
+    <button id="btn-menu" class="secondary">Menu</button>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
