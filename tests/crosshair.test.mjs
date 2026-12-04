@@ -40,3 +40,35 @@ const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 a(throws(() => parseValorant('oi tudo bem')), 'valorant: lixo dá erro');
 a(throws(() => parseValorant('0;P;c;5;0l')), 'valorant: chave sem valor dá erro');
 a(throws(() => parseValorant('0;P;0l;abc')), 'valorant: valor não numérico dá erro');
+
+// ---------- CS2 ----------
+import { parseCs2 } from '../js/crosshair/cs2.js';
+import { encodeCrosshair } from '../vendor/csgo-sharecode/index.js';
+{
+  const s = parseCs2('CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRe'); // exemplo da biblioteca
+  a(s.game === 'cs2' && s.refHeight === 768 && s.style === 'cross', 'cs2: exemplo decodifica');
+  a(same(s.color, [255, 0, 0]) && s.alpha === 1 && s.outline.mode === 'none', 'cs2: cor e contorno');
+  a(s.dot.enabled && s.dot.size === 1 && s.lines.length === 1, 'cs2: ponto com a espessura');
+  a(same(s.lines[0], { thickness: 1, length: 5, vLength: 5, offset: 0, alpha: 1 }), 'cs2: barras');
+}
+const cs2Base = {
+  format: 'cs2-v1', style: 4, followRecoil: false, centerDotEnabled: false, tStyleEnabled: true, outlineMode: 2,
+  red: 0, green: 255, blue: 0, alpha: 128, outlineRed: 10, outlineGreen: 20, outlineBlue: 30, outlineAlpha: 255,
+  gap: -2, length: 8, thickness: 2, dynamicSpreadLimit: 64, splitDistance: 3, innerSplitAlpha: 1,
+  outerSplitAlpha: 0.5, splitSizeRatio: 0.3, screenHeight: 1080, scopeDotScale: 1, scopeDotUseCrosshairColor: false,
+};
+{
+  const s = parseCs2(encodeCrosshair(cs2Base));
+  a(s.tStyle && s.outline.mode === 'half' && s.outline.thickness === 1, 'cs2: T e meio contorno');
+  a(same(s.outline.color, [10, 20, 30]) && Math.abs(s.alpha - 128 / 255) < 1e-9, 'cs2: cor do contorno e opacidade');
+  a(s.lines[0].offset === -2 && s.refHeight === 1080, 'cs2: gap negativo');
+  const style = (n) => parseCs2(encodeCrosshair({ ...cs2Base, style: n })).style;
+  a(style(3) === 'circle' && style(1) === 'circle' && style(9) === 'quad' && style(8) === 'square' && style(6) === 'dot', 'cs2: estilos');
+}
+{
+  const legacy = encodeCrosshair({ ...cs2Base, format: 'legacy-v4', gap: 3, outerSplitAlpha: 0.5, innerSplitAlpha: 1 });
+  a(legacy.startsWith('CSGO-') && parseCs2(legacy).outline.mode === 'half', 'cs2: código CSGO- da era CS2 (legacy-v4)');
+  a(same(parseCs2(legacy).outline.color, [0, 0, 0]), 'cs2: legacy sem cor de contorno usa preto');
+}
+a(throws(() => parseCs2('CSGO-O4Jsi-V36wY-rTMGK-9w7qF-jQ8WB')), 'cs2: código do CS:GO antigo dá erro');
+a(throws(() => parseCs2('CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRf')), 'cs2: checksum errado dá erro');
