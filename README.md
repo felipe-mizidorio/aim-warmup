@@ -4,12 +4,18 @@ Jogo 3D no navegador para aquecer a mira antes de jogar Counter-Strike 2 ou Valo
 
 ## Como rodar
 
-Não precisa instalar nada além de um servidor de arquivos estáticos (os módulos JavaScript não carregam via `file://`):
+Precisa só do Python. Na pasta do projeto:
 
 ```bash
-python3 -m http.server 8000
-# abra http://localhost:8000
+py serve.py          # Windows (ou: python serve.py)
+python3 serve.py     # Linux / Mac
 ```
+
+O navegador abre sozinho em http://localhost:8000.
+
+Use o `serve.py` em vez de `python -m http.server`: no Windows, o servidor padrão do Python muitas vezes envia os arquivos `.js` como "text/plain" (tipo lido do Registro do Windows), e o Chrome se recusa a rodar o jogo.
+
+Abrir o `index.html` com dois cliques **não funciona**: a página aparece, mas os botões não respondem. A própria página mostra um aviso nesse caso.
 
 ## Sensibilidade
 
@@ -26,11 +32,13 @@ O jogo pede ao navegador o movimento "cru" do mouse (`unadjustedMovement`). Se o
 
 ## Modos
 
-- [x] Flicks
-- [ ] Tracking
-- [ ] Headshot (microajustes)
-- [ ] Reação
-- [ ] Rotina de aquecimento encadeando os modos
+Cada modo sozinho dura 60 s.
+
+- [x] **Flicks:** 3 alvos na parede; acerte o mais rápido possível.
+- [x] **Tracking:** alvo que muda de direção como um inimigo fazendo strafe; conta o tempo com a mira em cima (não precisa clicar).
+- [x] **Headshot:** bonecos aparecem perto da mira com a cabeça na altura dos olhos; só tiro na cabeça elimina.
+- [x] **Reação:** espere o alvo aparecer perto da mira e atire; atirar antes conta como "cedo demais".
+- [x] **Aquecimento completo:** os 4 modos em sequência, 75 s cada (~5 min), com contagem de 3 s entre eles.
 - [ ] Estatísticas e progresso salvos no navegador
 
 ## Testes
@@ -44,5 +52,5 @@ node tests/sensitivity.test.mjs
 - `index.html`, `css/style.css`: interface
 - `js/main.js`: cena 3D, mouse, fluxo do jogo
 - `js/sensitivity.js`: conversão de sensibilidade
-- `js/modes/`: um arquivo por modo de treino
+- `js/modes/`: um arquivo por modo de treino (`base.js` tem a interface comum)
 - `vendor/`: Three.js r170 (licença MIT em `vendor/THREE-LICENSE`)
