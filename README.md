@@ -39,12 +39,27 @@ Cada modo sozinho dura 60 s.
 - [x] **Headshot:** bonecos aparecem perto da mira com a cabeça na altura dos olhos; só tiro na cabeça elimina.
 - [x] **Reação:** espere o alvo aparecer perto da mira e atire; atirar antes conta como "cedo demais".
 - [x] **Aquecimento completo:** os 4 modos em sequência, 75 s cada (~5 min), com contagem de 3 s entre eles.
-- [ ] Estatísticas e progresso salvos no navegador
+
+## Progresso
+
+Cada sessão terminada fica salva no próprio navegador (`localStorage`); nada é enviado para fora. No fim de cada modo o jogo mostra se você bateu seu recorde ou como foi em relação à média das últimas 5 vezes. A tela **Ver progresso** tem, por modo, um gráfico da evolução, o melhor resultado, a média recente e as últimas 10 sessões.
+
+As métricas não dependem da duração (60 s sozinho, 75 s no aquecimento), para dar para comparar:
+
+| Modo | Métrica |
+|------|---------|
+| Flicks | Alvos por minuto |
+| Tracking | % do tempo com a mira no alvo |
+| Headshot | Headshots por minuto |
+| Reação | Tempo de reação médio (menor é melhor) |
+
+O histórico é de cada navegador: Chrome e Edge, ou dois computadores, têm históricos separados.
 
 ## Testes
 
 ```bash
 node tests/sensitivity.test.mjs
+node tests/stats.test.mjs
 ```
 
 ## Estrutura
@@ -52,5 +67,7 @@ node tests/sensitivity.test.mjs
 - `index.html`, `css/style.css`: interface
 - `js/main.js`: cena 3D, mouse, fluxo do jogo
 - `js/sensitivity.js`: conversão de sensibilidade
+- `js/stats.js`: histórico salvo no navegador, recordes e médias
+- `js/progress.js`: tela de Progresso e gráfico
 - `js/modes/`: um arquivo por modo de treino (`base.js` tem a interface comum)
 - `vendor/`: Three.js r170 (licença MIT em `vendor/THREE-LICENSE`)

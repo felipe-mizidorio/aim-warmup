@@ -41,4 +41,21 @@ dt.group + dd { display: none; }
 .error { color: #ff7b72; }
 .error code { color: #e6edf3; }
 button:disabled { background: #30363d; color: #8b949e; cursor: not-allowed; }
+.panel.wide { width: min(720px, 94vw); max-height: 92vh; overflow-y: auto; }
+.chart-title { margin: 14px 0 8px; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.tiles div { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 8px 10px; }
+.tiles span { display: block; color: #8b949e; font-size: 12px; }
+.tiles b { font-size: 20px; font-variant-numeric: tabular-nums; }
+#progress-chart { display: block; width: 100%; height: 220px; }
+#progress-chart[hidden] { display: none; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0 4px; font-size: 13px; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid #21262d; }
+th { color: #8b949e; font-weight: 500; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+dt.badge, dd.badge { font-size: 13px; padding: 4px 0 6px; }
+dd.badge { color: #8b949e; font-weight: 500; }
+.badge.record { color: #e3b341; }
+dd.badge.up { color: #3fb950; }
+dd.badge.down { color: #ff7b72; }
 .hidden { display: none !important; }
