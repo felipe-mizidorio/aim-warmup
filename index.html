@@ -54,6 +54,7 @@
       <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
     </fieldset>
 
+    <p class="hint error" id="load-error" hidden></p>
     <button id="btn-start">Começar</button>
     <p class="hint">Clique para atirar (no Tracking basta manter a mira no alvo). Cada modo sozinho dura 60 s. <kbd>Esc</kbd> pausa.</p>
     <p class="hint warn" id="raw-warning" hidden>
@@ -78,5 +79,28 @@
   </section>
 
   <script type="module" src="js/main.js"></script>
+  <script>
+    // Aviso quando o código do jogo não carrega. O caso mais comum: abrir o
+    // index.html com dois cliques (file://), o que faz o navegador bloquear
+    // os módulos JavaScript. A página aparece, mas os botões não funcionam.
+    (function () {
+      function warn(html) {
+        var el = document.getElementById('load-error');
+        el.innerHTML = html;
+        el.hidden = false;
+        document.getElementById('btn-start').disabled = true;
+      }
+      if (location.protocol === 'file:') {
+        warn('O jogo não funciona aberto direto do arquivo. Na pasta do projeto, rode ' +
+          '<code>py -m http.server 8000</code> (Windows) ou <code>python3 -m http.server 8000</code> ' +
+          '(Linux/Mac) e abra <b>http://localhost:8000</b>.');
+        return;
+      }
+      setTimeout(function () {
+        if (!window.__aim) warn('O código do jogo não carregou. Recarregue a página (Ctrl+F5) e, se continuar, ' +
+          'abra o console do navegador (F12) para ver o erro.');
+      }, 4000);
+    })();
+  </script>
 </body>
 </html>

@@ -7,9 +7,12 @@ Jogo 3D no navegador para aquecer a mira antes de jogar Counter-Strike 2 ou Valo
 Não precisa instalar nada além de um servidor de arquivos estáticos (os módulos JavaScript não carregam via `file://`):
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8000      # Linux / Mac
+py -m http.server 8000           # Windows (ou: python -m http.server 8000)
 # abra http://localhost:8000
 ```
+
+Abrir o `index.html` com dois cliques **não funciona**: a página aparece, mas os botões não respondem. A própria página mostra um aviso nesse caso.
 
 ## Sensibilidade
 
