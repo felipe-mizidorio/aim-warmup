@@ -1,9 +1,15 @@
 import * as THREE from 'three';
 import { GAMES, degreesPerCount, cmPer360 } from './sensitivity.js';
 import { FlickMode } from './modes/flick.js';
+import { TrackingMode } from './modes/tracking.js';
+import { HeadshotMode } from './modes/headshot.js';
+import { ReactionMode } from './modes/reaction.js';
 
-const MODES = { flick: FlickMode };
-const ROUND_SECONDS = 60;
+const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
+const ROUND_SECONDS = 60;            // um modo sozinho
+const ROUTINE = ['flick', 'tracking', 'headshot', 'reaction'];
+const ROUTINE_STEP_SECONDS = 75;     // 4 × 75 s = 5 min de aquecimento
+const INTERLUDE_SECONDS = 3;         // contagem entre as etapas da rotina
 const $ = (id) => document.getElementById(id);
 
 // ---------- Configuração (salva no navegador) ----------
@@ -74,7 +80,7 @@ let testMode = false;
 
 document.addEventListener('mousemove', (e) => {
   // Só gira a câmera com o mouse travado, para o movimento até o botão não contar.
-  if (state !== 'playing' || (document.pointerLockElement !== canvas && !testMode)) return;
+  if ((state !== 'playing' && state !== 'interlude') || (document.pointerLockElement !== canvas && !testMode)) return;
   const rad = THREE.MathUtils.degToRad(degreesPerCount(settings.game, settings.sens));
   yaw -= e.movementX * rad;
   pitch = THREE.MathUtils.clamp(pitch - e.movementY * rad, -MAX_PITCH, MAX_PITCH);
@@ -93,65 +99,111 @@ async function lockPointer() {
 }
 
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && state === 'playing') pause();
+  if (!document.pointerLockElement && (state === 'playing' || state === 'interlude')) pause();
 });
 
 // ---------- Fluxo do jogo ----------
-let state = 'menu'; // menu | playing | paused | results
+// Uma "sessão" é uma fila de etapas: um modo sozinho (60 s) ou a rotina de
+// aquecimento, que encadeia os 4 modos sem soltar o mouse entre eles.
+let state = 'menu'; // menu | playing | interlude | paused | results
 let mode = null;
-let timeLeft = ROUND_SECONDS;
+let queue = [];     // etapas que ainda faltam: [{ key, seconds }]
+let done = [];      // resultados das etapas terminadas: [{ name, results, metrics }]
+let timeLeft = 0;
+let interludeLeft = 0;
+let pausedFrom = 'playing';
 const raycaster = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
 
+const ctx = {
+  camera,
+  aimRay() { raycaster.setFromCamera(CENTER, camera); return raycaster; },
+  message(text) { $('center-msg').textContent = text; },
+};
+
 function show(panelId) {
   ['menu', 'pause', 'results'].forEach((id) => $(id).classList.toggle('hidden', id !== panelId));
-  $('hud').classList.toggle('hidden', panelId === 'menu');
+  $('hud').classList.toggle('hidden', panelId === 'menu' || panelId === 'results');
 }
 
-function startRound() {
+function buildQueue(choice) {
+  if (choice === 'routine') return ROUTINE.map((key) => ({ key, seconds: ROUTINE_STEP_SECONDS }));
+  return [{ key: choice, seconds: ROUND_SECONDS }];
+}
+
+function startSession() {
   readSettings();
   camera.fov = GAMES[settings.game].verticalFov;
   camera.updateProjectionMatrix();
-  if (mode) mode.dispose(scene);
-  const modeKey = document.querySelector('input[name=mode]:checked').value;
-  mode = new MODES[modeKey]();
-  mode.start(scene);
+  queue = buildQueue(document.querySelector('input[name=mode]:checked').value);
+  done = [];
   yaw = 0; pitch = THREE.MathUtils.degToRad(2);
-  timeLeft = ROUND_SECONDS;
-  state = 'playing';
   show(null);
   lockPointer();
+  nextStep();
 }
 
-function pause() { state = 'paused'; show('pause'); }
-function resume() { state = 'playing'; show(null); lockPointer(); }
+function nextStep() {
+  if (mode) { mode.dispose(scene); mode = null; }
+  const step = queue.shift();
+  mode = new MODES[step.key]();
+  timeLeft = step.seconds;
+  $('hud-mode').textContent = mode.name;
+  if (done.length) {
+    // Na rotina: pausa curta com contagem antes da próxima etapa.
+    state = 'interlude';
+    interludeLeft = INTERLUDE_SECONDS;
+  } else {
+    beginStep();
+  }
+}
+
+function beginStep() {
+  ctx.message('');
+  mode.start(scene, ctx);
+  state = 'playing';
+}
+
+function endStep() {
+  done.push({ name: mode.name, results: mode.results(), metrics: mode.metrics() });
+  ctx.message('');
+  if (queue.length) nextStep(); else finish();
+}
+
+function pause() { pausedFrom = state; state = 'paused'; show('pause'); }
+function resume() { state = pausedFrom; show(null); lockPointer(); }
 
 function finish() {
   state = 'results';
+  if (mode) { mode.dispose(scene); mode = null; }
   if (document.pointerLockElement) document.exitPointerLock();
   const dl = $('results-list');
   dl.innerHTML = '';
-  for (const [k, v] of Object.entries(mode.results())) {
-    dl.insertAdjacentHTML('beforeend', `<dt>${k}</dt><dd>${v}</dd>`);
+  for (const step of done) {
+    if (done.length > 1) dl.insertAdjacentHTML('beforeend', `<dt class="group">${step.name}</dt><dd></dd>`);
+    for (const [k, v] of Object.entries(step.results)) {
+      dl.insertAdjacentHTML('beforeend', `<dt>${k}</dt><dd>${v}</dd>`);
+    }
   }
+  $('results-title').textContent = done.length > 1 ? 'Aquecimento concluído' : `Resultado: ${done[0].name}`;
   show('results');
 }
 
 function toMenu() {
   state = 'menu';
+  ctx.message('');
   if (mode) { mode.dispose(scene); mode = null; }
   show('menu');
 }
 
 function shoot() {
   if (state !== 'playing' || !mode) return false;
-  raycaster.setFromCamera(CENTER, camera);
-  return mode.shoot(raycaster);
+  return mode.shoot(ctx.aimRay(), ctx);
 }
 
 canvas.addEventListener('mousedown', (e) => { if (e.button === 0) shoot(); });
-$('btn-start').addEventListener('click', startRound);
-$('btn-again').addEventListener('click', startRound);
+$('btn-start').addEventListener('click', startSession);
+$('btn-again').addEventListener('click', startSession);
 $('btn-resume').addEventListener('click', resume);
 $('btn-quit').addEventListener('click', toMenu);
 $('btn-menu').addEventListener('click', toMenu);
@@ -161,13 +213,17 @@ const clock = new THREE.Clock();
 function frame() {
   const dt = clock.getDelta();
   camera.rotation.set(pitch, yaw, 0);
-  if (state === 'playing' && mode) {
+  if (state === 'interlude') {
+    interludeLeft -= dt;
+    ctx.message(`Próximo: ${mode.name} em ${Math.max(1, Math.ceil(interludeLeft))}`);
+    if (interludeLeft <= 0) beginStep();
+  } else if (state === 'playing' && mode) {
     timeLeft -= dt;
-    mode.update(dt);
+    mode.update(dt, ctx);
     $('hud-time').textContent = Math.max(0, Math.ceil(timeLeft));
     $('hud-score').textContent = mode.score;
     $('hud-acc').textContent = mode.accuracy == null ? '–' : `${Math.round(mode.accuracy * 100)}%`;
-    if (timeLeft <= 0) finish();
+    if (timeLeft <= 0) endStep();
   }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -179,7 +235,8 @@ frame();
 window.__aim = {
   get state() { return state; },
   get mode() { return mode; },
-  camera, startRound, shoot, finish,
+  camera, ctx, startSession, shoot, endStep,
+  skipInterlude() { if (state === 'interlude') interludeLeft = 0; },
   enableTestMode() { testMode = true; },
   aimAt(v) {
     const d = new THREE.Vector3().subVectors(v, camera.position).normalize();
