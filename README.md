@@ -4,13 +4,16 @@ Jogo 3D no navegador para aquecer a mira antes de jogar Counter-Strike 2 ou Valo
 
 ## Como rodar
 
-Não precisa instalar nada além de um servidor de arquivos estáticos (os módulos JavaScript não carregam via `file://`):
+Precisa só do Python. Na pasta do projeto:
 
 ```bash
-python3 -m http.server 8000      # Linux / Mac
-py -m http.server 8000           # Windows (ou: python -m http.server 8000)
-# abra http://localhost:8000
+py serve.py          # Windows (ou: python serve.py)
+python3 serve.py     # Linux / Mac
 ```
+
+O navegador abre sozinho em http://localhost:8000.
+
+Use o `serve.py` em vez de `python -m http.server`: no Windows, o servidor padrão do Python muitas vezes envia os arquivos `.js` como "text/plain" (tipo lido do Registro do Windows), e o Chrome se recusa a rodar o jogo.
 
 Abrir o `index.html` com dois cliques **não funciona**: a página aparece, mas os botões não respondem. A própria página mostra um aviso nesse caso.
 
