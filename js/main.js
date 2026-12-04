@@ -4,6 +4,8 @@ import { FlickMode } from './modes/flick.js';
 import { TrackingMode } from './modes/tracking.js';
 import { HeadshotMode } from './modes/headshot.js';
 import { ReactionMode } from './modes/reaction.js';
+import { loadHistory, saveSession, compareStep, MODE_METRICS } from './stats.js';
+import { initProgress, openProgress } from './progress.js';
 
 const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
 const ROUND_SECONDS = 60;            // um modo sozinho
@@ -105,13 +107,15 @@ document.addEventListener('pointerlockchange', () => {
 // ---------- Fluxo do jogo ----------
 // Uma "sessão" é uma fila de etapas: um modo sozinho (60 s) ou a rotina de
 // aquecimento, que encadeia os 4 modos sem soltar o mouse entre eles.
-let state = 'menu'; // menu | playing | interlude | paused | results
+let state = 'menu'; // menu | playing | interlude | paused | results | progress
 let mode = null;
 let queue = [];     // etapas que ainda faltam: [{ key, seconds }]
 let done = [];      // resultados das etapas terminadas: [{ name, results, metrics }]
 let timeLeft = 0;
 let interludeLeft = 0;
 let pausedFrom = 'playing';
+let currentStep = null;
+let sessionKind = 'flick';
 const raycaster = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
 
@@ -122,8 +126,9 @@ const ctx = {
 };
 
 function show(panelId) {
-  ['menu', 'pause', 'results'].forEach((id) => $(id).classList.toggle('hidden', id !== panelId));
-  $('hud').classList.toggle('hidden', panelId === 'menu' || panelId === 'results');
+  ['menu', 'pause', 'results', 'progress'].forEach((id) => $(id).classList.toggle('hidden', id !== panelId));
+  $('crosshair').classList.toggle('hidden', Boolean(panelId)); // mira só durante o jogo
+  $('hud').classList.toggle('hidden', panelId === 'menu' || panelId === 'results' || panelId === 'progress');
 }
 
 function buildQueue(choice) {
@@ -135,7 +140,8 @@ function startSession() {
   readSettings();
   camera.fov = GAMES[settings.game].verticalFov;
   camera.updateProjectionMatrix();
-  queue = buildQueue(document.querySelector('input[name=mode]:checked').value);
+  sessionKind = document.querySelector('input[name=mode]:checked').value;
+  queue = buildQueue(sessionKind);
   done = [];
   yaw = 0; pitch = THREE.MathUtils.degToRad(2);
   show(null);
@@ -146,6 +152,7 @@ function startSession() {
 function nextStep() {
   if (mode) { mode.dispose(scene); mode = null; }
   const step = queue.shift();
+  currentStep = step;
   mode = new MODES[step.key]();
   timeLeft = step.seconds;
   $('hud-mode').textContent = mode.name;
@@ -165,7 +172,7 @@ function beginStep() {
 }
 
 function endStep() {
-  done.push({ name: mode.name, results: mode.results(), metrics: mode.metrics() });
+  done.push({ key: currentStep.key, name: mode.name, seconds: currentStep.seconds, results: mode.results(), metrics: mode.metrics() });
   ctx.message('');
   if (queue.length) nextStep(); else finish();
 }
@@ -177,16 +184,47 @@ function finish() {
   state = 'results';
   if (mode) { mode.dispose(scene); mode = null; }
   if (document.pointerLockElement) document.exitPointerLock();
+  // Compara com o histórico anterior e só depois salva esta sessão.
+  const previous = loadHistory();
+  const comparisons = done.map((step) => compareStep(previous, step));
+  saveSession({
+    date: new Date().toISOString(),
+    game: settings.game,
+    sens: settings.sens,
+    kind: sessionKind,
+    steps: done.map(({ key, name, seconds, metrics }) => ({ key, name, seconds, metrics })),
+  });
+
   const dl = $('results-list');
   dl.innerHTML = '';
-  for (const step of done) {
+  done.forEach((step, i) => {
     if (done.length > 1) dl.insertAdjacentHTML('beforeend', `<dt class="group">${step.name}</dt><dd></dd>`);
+    const badge = compareBadge(step.key, comparisons[i]);
+    if (badge) dl.insertAdjacentHTML('beforeend', badge);
     for (const [k, v] of Object.entries(step.results)) {
       dl.insertAdjacentHTML('beforeend', `<dt>${k}</dt><dd>${v}</dd>`);
     }
-  }
+  });
   $('results-title').textContent = done.length > 1 ? 'Aquecimento concluído' : `Resultado: ${done[0].name}`;
   show('results');
+}
+
+function compareBadge(key, c) {
+  if (!c) return '';
+  const m = MODE_METRICS[key];
+  const value = `${m.format(c.value)}${m.unit}`;
+  if (c.first) return `<dt class="badge">${m.label}: ${value}</dt><dd class="badge">primeira vez</dd>`;
+  if (c.isRecord) return `<dt class="badge record">🏆 Novo recorde: ${m.label}</dt><dd class="badge record">${value}</dd>`;
+  if (c.vsAvg == null) return '';
+  const pctTxt = `${c.vsAvg >= 0 ? '+' : '−'}${Math.abs(c.vsAvg * 100).toFixed(0)}%`;
+  const cls = c.vsAvg >= 0 ? 'up' : 'down';
+  return `<dt class="badge">${m.label}: ${value}</dt><dd class="badge ${cls}">${pctTxt} vs. sua média recente</dd>`;
+}
+
+function showProgress() {
+  state = 'progress';
+  show('progress');
+  openProgress();
 }
 
 function toMenu() {
@@ -207,6 +245,10 @@ $('btn-again').addEventListener('click', startSession);
 $('btn-resume').addEventListener('click', resume);
 $('btn-quit').addEventListener('click', toMenu);
 $('btn-menu').addEventListener('click', toMenu);
+$('btn-progress').addEventListener('click', showProgress);
+$('btn-results-progress').addEventListener('click', showProgress);
+$('btn-progress-back').addEventListener('click', toMenu);
+initProgress();
 
 // ---------- Loop ----------
 const clock = new THREE.Clock();
@@ -235,7 +277,7 @@ frame();
 window.__aim = {
   get state() { return state; },
   get mode() { return mode; },
-  camera, ctx, startSession, shoot, endStep,
+  camera, ctx, startSession, shoot, endStep, showProgress,
   skipInterlude() { if (state === 'interlude') interludeLeft = 0; },
   enableTestMode() { testMode = true; },
   aimAt(v) {

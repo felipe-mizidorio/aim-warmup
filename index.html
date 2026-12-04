@@ -56,6 +56,7 @@
 
     <p class="hint error" id="load-error" hidden></p>
     <button id="btn-start">Começar</button>
+    <button id="btn-progress" class="secondary">Ver progresso</button>
     <p class="hint">Clique para atirar (no Tracking basta manter a mira no alvo). Cada modo sozinho dura 60 s. <kbd>Esc</kbd> pausa.</p>
     <p class="hint warn" id="raw-warning" hidden>
       Seu navegador não liberou o movimento "cru" do mouse. Para a sensibilidade bater,
@@ -75,7 +76,33 @@
     <h2 id="results-title">Resultado</h2>
     <dl id="results-list"></dl>
     <button id="btn-again">Jogar de novo</button>
+    <button id="btn-results-progress" class="secondary">Ver progresso</button>
     <button id="btn-menu" class="secondary">Menu</button>
+  </section>
+
+  <!-- Progresso -->
+  <section id="progress" class="panel wide hidden">
+    <h2>Progresso</h2>
+    <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões</p>
+    <label>Modo
+      <select id="progress-mode">
+        <option value="flick">Flicks</option>
+        <option value="tracking">Tracking</option>
+        <option value="headshot">Headshot</option>
+        <option value="reaction">Reação</option>
+      </select>
+    </label>
+    <p class="chart-title" id="progress-metric"></p>
+    <div class="tiles">
+      <div><span>Melhor</span><b id="progress-best">–</b></div>
+      <div><span>Média das últimas 5</span><b id="progress-avg">–</b></div>
+      <div><span>Vezes jogado</span><b id="progress-count">0</b></div>
+    </div>
+    <canvas id="progress-chart" aria-label="Gráfico da evolução no modo escolhido"></canvas>
+    <p class="hint" id="progress-empty">Jogue este modo (sozinho ou no aquecimento) para ver sua evolução aqui.</p>
+    <table id="progress-table"></table>
+    <button id="btn-progress-back">Voltar ao menu</button>
+    <button id="btn-clear-history" class="secondary">Apagar histórico</button>
   </section>
 
   <script type="module" src="js/main.js"></script>
