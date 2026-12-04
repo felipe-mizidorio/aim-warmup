@@ -32,4 +32,10 @@ button.secondary { background: #30363d; }
 kbd { padding: 1px 5px; border: 1px solid #30363d; border-radius: 4px; }
 dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 12px 0 16px; }
 dt { color: #8b949e; } dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+#hud-mode { color: #7ee2a8; font-weight: 600; }
+#center-msg { position: fixed; left: 50%; top: calc(50% + 40px); transform: translateX(-50%); pointer-events: none;
+  font-size: 22px; font-weight: 600; text-shadow: 0 1px 3px #000; }
+dt.group { grid-column: 1 / -1; color: #7ee2a8; font-weight: 600; margin-top: 8px; border-bottom: 1px solid #30363d; }
+dt.group + dd { display: none; }
+#results { max-height: 90vh; overflow-y: auto; }
 .hidden { display: none !important; }

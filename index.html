@@ -14,7 +14,10 @@
 
   <div id="crosshair" aria-hidden="true"></div>
 
+  <div id="center-msg" aria-live="polite"></div>
+
   <div id="hud" class="hidden">
+    <span id="hud-mode"></span>
     <span>Tempo <b id="hud-time">60</b>s</span>
     <span>Pontos <b id="hud-score">0</b></span>
     <span>Precisão <b id="hud-acc">–</b></span>
@@ -44,11 +47,15 @@
 
     <fieldset>
       <legend>Modo</legend>
-      <label><input type="radio" name="mode" value="flick" checked /> Flicks: acerte os alvos o mais rápido possível</label>
+      <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
+      <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
+      <label><input type="radio" name="mode" value="tracking" /> Tracking: mantenha a mira no alvo em movimento</label>
+      <label><input type="radio" name="mode" value="headshot" /> Headshot: microajustes até a cabeça</label>
+      <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
     </fieldset>
 
-    <button id="btn-start">Começar (60 s)</button>
-    <p class="hint">Clique para atirar. <kbd>Esc</kbd> pausa.</p>
+    <button id="btn-start">Começar</button>
+    <p class="hint">Clique para atirar (no Tracking basta manter a mira no alvo). Cada modo sozinho dura 60 s. <kbd>Esc</kbd> pausa.</p>
     <p class="hint warn" id="raw-warning" hidden>
       Seu navegador não liberou o movimento "cru" do mouse. Para a sensibilidade bater,
       deixe a sensibilidade do Windows em 6/11 e desligue "Aumentar precisão do ponteiro".
@@ -64,7 +71,7 @@
 
   <!-- Resultado -->
   <section id="results" class="panel hidden">
-    <h2>Resultado</h2>
+    <h2 id="results-title">Resultado</h2>
     <dl id="results-list"></dl>
     <button id="btn-again">Jogar de novo</button>
     <button id="btn-menu" class="secondary">Menu</button>
