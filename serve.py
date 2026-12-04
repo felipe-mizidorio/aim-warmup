@@ -37,6 +37,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
+    def send_head(self):
+        # Sempre responde com o arquivo inteiro (nunca "304 Not Modified").
+        # Com 304, o Chrome reaproveita a cópia em cache junto com o tipo
+        # antigo (text/plain, se ela veio do http.server padrão), e o erro
+        # continua mesmo com o servidor certo.
+        for h in ("If-Modified-Since", "If-None-Match"):
+            if h in self.headers:
+                del self.headers[h]
+        return super().send_head()
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def guess_type(self, path):
         ext = os.path.splitext(str(path))[1].lower()
         return TYPES.get(ext) or super().guess_type(path)
