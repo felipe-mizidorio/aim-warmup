@@ -72,3 +72,36 @@ const cs2Base = {
 }
 a(throws(() => parseCs2('CSGO-O4Jsi-V36wY-rTMGK-9w7qF-jQ8WB')), 'cs2: código do CS:GO antigo dá erro');
 a(throws(() => parseCs2('CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRf')), 'cs2: checksum errado dá erro');
+
+// ---------- Detecção e layout ----------
+import { parseCrosshairCode, layout } from '../js/crosshair/index.js';
+a(parseCrosshairCode(' CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRe ').game === 'cs2', 'detecta CS2');
+a(parseCrosshairCode('0;P;c;1').game === 'valorant', 'detecta Valorant');
+a(throws(() => parseCrosshairCode('')) && throws(() => parseCrosshairCode('abc')), 'código vazio ou estranho dá erro');
+{
+  const spec = parseValorant('0;P;h;0;1b;0;0t;2;0l;6;0o;3;0a;1');
+  const at1 = layout(spec, 1080, 1080);
+  const right = at1.fills.find((r) => r.x > 0);
+  a(right.x === 3 && right.w === 6 && right.h === 2 && right.y === -1, 'layout Valorant 1080 em 1080: escala 1');
+  a(at1.fills.length === 4 && at1.outlines.length === 0, 'layout: 4 barras sem contorno');
+  const at2 = layout(spec, 2160, 1080).fills.find((r) => r.x > 0);
+  a(at2.x === 6 && at2.w === 12 && at2.h === 4, 'layout Valorant: janela 2160 dobra');
+  const at05 = layout(spec, 1080, 1440).fills.find((r) => r.x > 0);
+  a(at05.w === Math.round(6 * 0.75), 'layout Valorant: resolução 1440 diminui');
+  const tiny = layout(parseValorant('0;P;0t;1;0l;1'), 300, 1080).fills.find((r) => r.x > 0);
+  a(tiny.w >= 1 && tiny.h >= 1, 'layout: nunca some por arredondamento');
+}
+{
+  const cs = parseCs2(encodeCrosshair({ ...cs2Base, screenHeight: 768, gap: 2, length: 5, thickness: 1, alpha: 255 }));
+  const r = layout(cs, 1536, 1080);
+  const right = r.fills.find((f) => f.x > 0 && f.h < f.w);
+  a(right.w === 10 && right.h === 2, 'layout CS2: screenHeight 768 em 1536 dobra (ignora resolução do Valorant)');
+  a(!r.fills.some((f) => f.y < 0 && f.h > f.w), 'layout CS2: estilo T sem barra de cima');
+  const ro = r.outlines[r.fills.indexOf(right)];
+  a(ro.x === right.x - 2 && ro.y === right.y - 2 && ro.w === right.w + 2 && ro.h === right.h + 2, 'layout: meio contorno só em cima e à esquerda (1 px × escala)');
+  const full = layout(parseValorant('0;P;1b;0;t;2'), 1080, 1080);
+  const fr = full.fills[0], fo = full.outlines[0];
+  a(fo.x === fr.x - 2 && fo.w === fr.w + 4 && fo.h === fr.h + 4, 'layout: contorno completo em volta');
+  const ring = layout(parseCs2(encodeCrosshair({ ...cs2Base, style: 3 })), 1080, 1080);
+  a(ring.shapes.length === 1 && ring.shapes[0].kind === 'ring', 'layout CS2: círculo vira anel');
+}
