@@ -2,7 +2,9 @@
 
 Jogo 3D no navegador para aquecer a mira antes de jogar Counter-Strike 2 ou Valorant.
 
-## Como rodar
+**Jogar agora:** https://felipe-mizidorio.github.io/aim-warmup/ (Chrome ou Edge recomendados)
+
+## Como rodar localmente
 
 Precisa só do Python. Na pasta do projeto:
 
