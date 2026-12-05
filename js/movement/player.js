@@ -45,7 +45,7 @@ export class Player {
     return { x: p.x + (b.x - p.x) * t, y: eye.y - b.y + p.y + (b.y - p.y) * t, z: p.z + (b.z - p.z) * t };
   }
 
-  /** Texto da velocidade: u/s inteiros no CS2, m/s com uma casa no Valorant (limite de precisão 1,69 m/s). */
+  /** Texto da velocidade: u/s inteiros no CS2, m/s com uma casa no Valorant (limite de precisão 1,485 m/s). */
   formatSpeed(v) {
     return this.profile.id === 'cs2' ? `${Math.round(v)} u/s` : `${v.toFixed(1)} m/s`;
   }

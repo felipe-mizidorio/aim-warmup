@@ -34,10 +34,10 @@ const CS2 = {
 const VALORANT = {
   id: 'valorant',
   model: 'valorant',
-  runSpeed: 6.75,
+  runSpeed: 5.4,                  // correndo com rifle (Vandal/Phantom); 6,75 m/s é com faca
   walkFactor: 0.56,               // calibrar
   crouchFactor: 0.5,              // calibrar
-  accurateSpeed: 0.25 * 6.75,     // "zona morta" de 25%
+  accurateSpeed: 1.485,           // "zona morta" do rifle (27,5% da corrida, desde o patch 3.0)
   accelerate: null, friction: null, stopSpeed: null, airAccelerate: null, airSpeedCap: null,
   groundAccel: 40,                // calibrar
   // Pontos [fração da velocidade, segundos desde que soltou] medidos pela Riot.

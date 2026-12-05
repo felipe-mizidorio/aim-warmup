@@ -38,6 +38,7 @@ function timeToFraction(profile, fraction, counter) {
 
 // ---------- Perfis ----------
 a(near(cs2.runSpeed, 215 * U, 1e-9), 'CS2: corrida = 215 u/s (AK-47) em metros');
+a(val.runSpeed === 5.4 && near(val.accurateSpeed, 1.485, 1e-9), 'Valorant: corrida de rifle 5,4 m/s (6,75 é com faca) e precisão abaixo de 1,485 m/s');
 const copy = profileFor('cs2');
 copy.friction = 99;
 a(PROFILES.cs2.friction === 5.2, 'profileFor devolve cópia (mexer nela não muda o original)');
@@ -295,7 +296,7 @@ for (const profile of [cs2, val]) {
 }
 {
   const pv = new Player(val, [], { x: 0, z: 0, yaw: 0 });
-  a(pv.formatSpeed(1.69) === '1.7 m/s', 'Valorant: velocidade com uma casa decimal (limite de precisão é 1,69 m/s)');
+  a(pv.formatSpeed(1.485) === '1.5 m/s', 'Valorant: velocidade com uma casa decimal (limite de precisão é 1,485 m/s)');
   const pc = new Player(cs2, [], { x: 0, z: 0, yaw: 0 });
   a(pc.formatSpeed(73.4) === '73 u/s', 'CS2: velocidade em u/s inteiros');
 }
