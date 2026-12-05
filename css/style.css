@@ -82,3 +82,4 @@ details.box[open] summary { margin-bottom: 6px; }
 #center-msg.bad { color: #ff7b72; }
 .banner { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); margin: 0; padding: 8px 14px;
   background: rgba(0,0,0,.7); color: #e3b341; border-radius: 6px; font-size: 14px; }
+dt.worst, dd.worst { color: #e3b341; font-weight: 600; padding: 2px 0 8px; }

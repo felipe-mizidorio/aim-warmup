@@ -124,6 +124,35 @@ try {
     a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
     await page.close();
   }
+  // ---------- Aquecimento de movimento, pior técnica e Progresso por jogo ----------
+  {
+    const { page, errors } = await open(() => {
+      localStorage.setItem('aim-warmup:history', JSON.stringify([
+        { date: '2026-12-01T10:00:00Z', game: 'cs2', kind: 'peek', steps: [{ key: 'peek', name: 'Peek e atire', seconds: 60, metrics: { cleanKills: 20 } }] },
+        { date: '2026-12-01T10:00:00Z', game: 'valorant', kind: 'peek', steps: [{ key: 'peek', name: 'Peek e atire', seconds: 60, metrics: { cleanKills: 5 } }] },
+      ]));
+    });
+    await page.selectOption('#cfg-game', 'cs2');
+    await choose(page, 'move', 'moveroutine');
+    await page.evaluate(() => window.__aim.startSession());
+    for (let i = 0; i < 6; i++) {
+      await page.evaluate(() => { window.__aim.skipInterlude(); });
+      await sleep(150);
+      await page.evaluate(() => window.__aim.endStep());
+    }
+    const keys = await page.evaluate(() => window.__aim.done.map((d) => d.key));
+    a(keys.join(',') === 'counterstrafe,peek,jiggle,widepeek,crouchpeek,bhop', `aquecimento de movimento: os 6 em ordem (${keys})`);
+    const text = await page.textContent('#results-list');
+    a(text.includes('Pior técnica hoje') && text.includes('Peek e atire'), 'resultado destaca a pior técnica do dia');
+    await page.click('#btn-results-progress');
+    await page.selectOption('#progress-mode', 'peek');
+    const title = await page.textContent('#progress-metric');
+    a(title.includes('CS2'), `Progresso de movimento mostra o jogo (${title})`);
+    const count = await page.textContent('#progress-count');
+    a(count === '2', `Progresso de movimento conta só sessões do CS2 (${count})`);
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
   console.log('movement.browser: tudo ok');
 } finally {
   await browser.close();

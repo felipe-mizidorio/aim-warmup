@@ -94,6 +94,7 @@
         <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
       </div>
       <div data-pane="move" hidden>
+        <label><input type="radio" name="mode" value="moveroutine" /> <b>Aquecimento de movimento</b> (~7,5 min, os 6 exercícios em sequência)</label>
         <label><input type="radio" name="mode" value="counterstrafe" /> Counter-strafe: corra, pare e atire</label>
         <label><input type="radio" name="mode" value="peek" /> Peek e atire: saia da quina, pare, mate e volte</label>
         <label><input type="radio" name="mode" value="jiggle" /> Jiggle peek: veja o inimigo e volte antes do tiro</label>
@@ -142,10 +143,20 @@
     <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões</p>
     <label>Modo
       <select id="progress-mode">
-        <option value="flick">Flicks</option>
-        <option value="tracking">Tracking</option>
-        <option value="headshot">Headshot</option>
-        <option value="reaction">Reação</option>
+        <optgroup label="Mira">
+          <option value="flick">Flicks</option>
+          <option value="tracking">Tracking</option>
+          <option value="headshot">Headshot</option>
+          <option value="reaction">Reação</option>
+        </optgroup>
+        <optgroup label="Movimentação (por jogo)">
+          <option value="counterstrafe">Counter-strafe</option>
+          <option value="peek">Peek e atire</option>
+          <option value="jiggle">Jiggle peek</option>
+          <option value="widepeek">Wide peek</option>
+          <option value="crouchpeek">Crouch peek</option>
+          <option value="bhop">Bunny hop</option>
+        </optgroup>
       </select>
     </label>
     <p class="chart-title" id="progress-metric"></p>
