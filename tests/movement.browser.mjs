@@ -82,6 +82,27 @@ try {
     a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
     await page.close();
   }
+  // ---------- Exercícios de peek ----------
+  {
+    const { page, errors } = await open();
+    const expected = {
+      peek: ['rounds', 'cleanKills', 'deaths', 'movingShots', 'avgTimeToKillMs'],
+      widepeek: ['rounds', 'cleanKills', 'deaths', 'movingShots', 'avgTimeToKillMs'],
+      crouchpeek: ['rounds', 'cleanKills', 'deaths', 'movingShots', 'avgTimeToKillMs'],
+      jiggle: ['peeks', 'safePeeks', 'safePct', 'avgExposedMs'],
+    };
+    for (const [key, fields] of Object.entries(expected)) {
+      await choose(page, 'move', key);
+      await page.evaluate(() => window.__aim.startSession());
+      await sleep(1000);
+      await page.evaluate(() => window.__aim.endStep());
+      const m = await page.evaluate(() => window.__aim.done[0].metrics);
+      a(fields.every((f) => f in m), `${key}: roda e salva as métricas (${fields.join(', ')})`);
+      await page.click('#btn-menu');
+    }
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
   console.log('movement.browser: tudo ok');
 } finally {
   await browser.close();

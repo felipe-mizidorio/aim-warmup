@@ -9,6 +9,10 @@ import { initProgress, openProgress } from './progress.js';
 import { parseCrosshairCode } from './crosshair/index.js';
 import { drawCrosshair, defaultSpec } from './crosshair/draw.js';
 import { CounterStrafeMode } from './modes/movement/counterstrafe.js';
+import { PeekMode } from './modes/movement/peek.js';
+import { WidePeekMode } from './modes/movement/widepeek.js';
+import { JiggleMode } from './modes/movement/jiggle.js';
+import { CrouchPeekMode } from './modes/movement/crouchpeek.js';
 import { FLOOR_Y } from './modes/movement/base.js';
 import { Player } from './movement/player.js';
 import { profileFor } from './movement/profiles.js';
@@ -17,7 +21,7 @@ import { enterFullscreenWithKeyLock, exitFullscreen } from './movement/fullscree
 
 const MODES = {
   flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode,
-  counterstrafe: CounterStrafeMode,
+  counterstrafe: CounterStrafeMode, peek: PeekMode, jiggle: JiggleMode, widepeek: WidePeekMode, crouchpeek: CrouchPeekMode,
 };
 const ROUND_SECONDS = 60;            // um modo sozinho
 const ROUTINE = ['flick', 'tracking', 'headshot', 'reaction'];
