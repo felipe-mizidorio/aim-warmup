@@ -1,6 +1,6 @@
 # Treino de movimentação (design)
 
-Rascunho de 2026-12-05, aguardando aprovação de Felipe.
+Aprovado por Felipe em 2026-12-05.
 
 ## Por quê
 Felipe quer aquecer também a movimentação antes de jogar CS2 ou Valorant. O
