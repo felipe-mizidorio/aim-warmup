@@ -219,6 +219,35 @@ try {
     a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
     await page.close();
   }
+  // ---------- Mouse não travou ao começar (Chrome no Windows): um clique trava ----------
+  {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    // Simula o Chrome recusando o travamento logo depois da tela cheia (o clique já foi "gasto").
+    await page.addInitScript(() => {
+      const real = Element.prototype.requestPointerLock;
+      let refuse = 2; // as duas tentativas do Começar (com e sem unadjustedMovement)
+      Element.prototype.requestPointerLock = function (...args) {
+        if (refuse > 0) { refuse--; return Promise.reject(new DOMException('A user gesture is required', 'NotAllowedError')); }
+        return real.apply(this, args);
+      };
+    });
+    await page.goto(`http://localhost:${PORT}/`);
+    await page.waitForFunction(() => window.__aim);
+    await choose(page, 'move', 'counterstrafe');
+    await page.click('#btn-start');
+    await sleep(600);
+    a(!(await page.evaluate(() => document.pointerLockElement)), 'simulação: o mouse não travou ao começar');
+    const msg = await page.textContent('#center-msg');
+    a(msg.includes('Clique para travar o mouse'), `aviso para clicar e travar o mouse (${msg})`);
+    await page.mouse.click(640, 360);
+    await sleep(400);
+    a(await page.evaluate(() => Boolean(document.pointerLockElement)), 'um clique na tela trava o mouse');
+    a(await page.evaluate(() => window.__aim.mode.shots === 0), 'esse clique não conta como tiro');
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
   console.log('movement.browser: tudo ok');
 } finally {
   await browser.close();

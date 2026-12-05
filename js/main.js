@@ -212,13 +212,24 @@ async function lockPointer() {
     rawInput = true;
   } catch {
     rawInput = false;
-    try { await canvas.requestPointerLock(); } catch { /* sem pointer lock (ex.: navegador de teste) */ }
+    try { await canvas.requestPointerLock(); } catch { /* recusado: tratado abaixo */ }
   }
   $('raw-warning').hidden = rawInput;
+  // O Chrome pode recusar o travamento logo depois de entrar em tela cheia (o clique já foi usado).
+  // Aí o mouse fica solto e a câmera não gira: pede um clique na tela, que trava de novo.
+  if (!document.pointerLockElement && !testMode && (state === 'playing' || state === 'interlude')) {
+    ctx.message(LOCK_HINT);
+  }
 }
 
+const LOCK_HINT = 'Clique para travar o mouse';
+const needsLock = () => !document.pointerLockElement && !testMode && (state === 'playing' || state === 'interlude');
+
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement) return;
+  if (document.pointerLockElement) {
+    if ($('center-msg').textContent === LOCK_HINT) ctx.message('');
+    return;
+  }
   releaseAll(keys);
   if (state === 'playing' || state === 'interlude') pause();
 });
@@ -435,7 +446,11 @@ function shoot() {
   return mode.shoot(ctx.aimRay(), ctx);
 }
 
-canvas.addEventListener('mousedown', (e) => { if (e.button === 0) shoot(); });
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  if (needsLock()) { lockPointer(); return; } // mouse solto: este clique só trava, não atira
+  shoot();
+});
 $('btn-start').addEventListener('click', startSession);
 $('btn-again').addEventListener('click', startSession);
 $('btn-resume').addEventListener('click', resume);
