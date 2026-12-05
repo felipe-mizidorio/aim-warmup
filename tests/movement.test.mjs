@@ -1,5 +1,6 @@
 import { PROFILES, profileFor } from '../js/movement/profiles.js';
 import { createBody, applyMovement, horizontalSpeed, isAccurate } from '../js/movement/physics.js';
+import { box, moveAndCollide, segmentHitsBox, lineOfSight } from '../js/movement/collision.js';
 
 const a = (c, m) => { if (!c) throw new Error('FALHOU: ' + m); console.log('ok', m); };
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
@@ -102,6 +103,59 @@ function airStrafe(profile, holdW) {
   const b = createBody(0, 5, 0);
   b.onGround = false;
   a(!isAccurate(b, cs2) && !isAccurate(b, val), 'no ar nunca é preciso, mesmo parado');
+}
+
+// ---------- Colisão ----------
+/** Física + colisão em passos de 1/128 s. */
+function world(body, inp, profile, boxes, seconds) {
+  const n = Math.round(seconds / DT);
+  for (let i = 0; i < n; i++) {
+    applyMovement(body, typeof inp === 'function' ? inp(i * DT) : inp, profile, DT);
+    moveAndCollide(body, profile, DT, boxes);
+  }
+}
+{
+  const wall = box(2.5, 0, 1, 10, 3); // parede de x = 2 a 3
+  const b = createBody(1.2, 0, 0);
+  world(b, input({ right: 1 }), cs2, [wall], 0.25);
+  a(b.pos.x + cs2.halfWidth <= 2 + 1e-6, 'colisão: correndo contra a parede, não atravessa');
+  a(b.vel.x === 0, 'colisão: velocidade contra a parede zera');
+  const d = createBody(1.2, 0, 0);
+  world(d, input({ right: 1, forward: 1 }), cs2, [wall], 1);
+  a(d.pos.x + cs2.halfWidth <= 2 + 1e-6 && d.pos.z < -2, `colisão: na diagonal, desliza ao longo da parede (z = ${d.pos.z.toFixed(2)})`);
+}
+{
+  const crate = box(0, 0, 2, 2, 1);
+  const b = createBody(0, 3, 0);
+  b.onGround = false;
+  world(b, input(), cs2, [crate], 1.5);
+  a(b.onGround && near(b.pos.y, 1, 1e-6), 'colisão: cai em cima da caixa e fica no topo');
+  const edge = createBody(0, 1, 0);
+  world(edge, input({ right: 1 }), cs2, [crate], 1);
+  a(near(edge.pos.y, 0, 1e-6) && edge.onGround, 'colisão: sai da beirada da caixa e cai no chão');
+}
+{
+  const ceiling = box(0, 0, 4, 4, 0.5, 1.5); // teto de 1,5 m a 2 m
+  const b = createBody(0, 0, 0);
+  b.crouch = 1;
+  world(b, input(), cs2, [ceiling], 0.5);
+  a(b.crouch === 1, 'colisão: agachado embaixo de teto baixo não levanta');
+}
+{
+  const b = createBody(0, 0.01, 0);
+  b.onGround = false; b.wasAirborne = true;
+  b.vel.x = cs2.runSpeed; b.vel.y = -1;
+  applyMovement(b, input(), cs2, DT);
+  const before = horizontalSpeed(b);
+  moveAndCollide(b, cs2, DT, []);
+  a(b.onGround && near(horizontalSpeed(b), before * cs2.landingSpeedFactor, 1e-9), 'aterrissar perde velocidade (stamina do CS2)');
+}
+{
+  const wall = box(0, -5, 4, 1, 3);
+  const eye = { x: 0, y: 1.6, z: 0 };
+  a(!lineOfSight(eye, { x: 0, y: 1.6, z: -10 }, [wall]), 'linha de visão: parede bloqueia');
+  a(lineOfSight(eye, { x: 5, y: 1.6, z: -10 }, [wall]), 'linha de visão: livre ao lado da parede');
+  a(segmentHitsBox(eye, { x: 0, y: 1.6, z: -10 }, wall) && !segmentHitsBox(eye, { x: 0, y: 1.6, z: -3 }, wall), 'segmento só bate se chega na caixa');
 }
 
 console.log('movement: tudo ok');
