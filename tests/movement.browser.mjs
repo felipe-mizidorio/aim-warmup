@@ -1,0 +1,89 @@
+// Teste no navegador dos modos de movimento (Playwright + serve.py).
+// Uso: node tests/movement.browser.mjs
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const PORT = 8765;
+
+const a = (c, m) => { if (!c) throw new Error('FALHOU: ' + m); console.log('ok', m); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const server = spawn('python3', ['serve.py', String(PORT), '--no-browser'], { cwd: ROOT, stdio: 'ignore' });
+await sleep(800);
+const browser = await chromium.launch();
+
+/** Abre o jogo, escolhe a aba e o modo, e começa. */
+async function open(initScript) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  if (initScript) await page.addInitScript(initScript);
+  await page.goto(`http://localhost:${PORT}/`);
+  await page.waitForFunction(() => window.__aim);
+  await page.evaluate(() => window.__aim.enableTestMode());
+  return { page, errors };
+}
+
+async function choose(page, tab, value) {
+  await page.click(`[data-tab=${tab}]`);
+  await page.check(`input[name=mode][value=${value}]`);
+}
+
+try {
+  // ---------- Counter-strafe ----------
+  {
+    const { page, errors } = await open();
+    await choose(page, 'move', 'counterstrafe');
+    await page.evaluate(() => window.__aim.startSession());
+    await page.evaluate(() => window.__aim.pressKey('KeyD'));
+    await sleep(1000);
+    const x = await page.evaluate(() => window.__aim.player.body.pos.x);
+    a(x > 3, `counter-strafe: segurando D o jogador anda (${x.toFixed(2)} m)`);
+    await page.evaluate(() => { window.__aim.releaseKey('KeyD'); window.__aim.pressKey('KeyA'); });
+    await sleep(100);
+    await page.evaluate(() => window.__aim.releaseKey('KeyA'));
+    await sleep(100);
+    a(await page.evaluate(() => window.__aim.player.shotInfo().accurate), 'counter-strafe: depois de A, o tiro fica preciso');
+    await page.evaluate(() => { window.__aim.shoot(); window.__aim.endStep(); });
+    const metrics = await page.evaluate(() => window.__aim.done[0].metrics);
+    a(typeof metrics.shots === 'number' && 'accuratePct' in metrics, 'counter-strafe: resultado salvo com as métricas');
+
+    await page.click('#btn-menu');
+    await choose(page, 'aim', 'flick');
+    await page.evaluate(() => window.__aim.startSession());
+    const cam = await page.evaluate(() => window.__aim.camera.position.toArray());
+    a(cam.every((v) => v === 0), 'modo de mira depois do movimento: câmera volta para a origem');
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
+
+  // ---------- Sem trava de teclado: aviso e tecla C ----------
+  {
+    const { page, errors } = await open(() => { Object.defineProperty(navigator, 'keyboard', { value: undefined }); });
+    await choose(page, 'move', 'counterstrafe');
+    await page.evaluate(() => window.__aim.startSession());
+    await sleep(300);
+    a(await page.isVisible('#key-warning'), 'sem trava de teclado e agachar no Ctrl: aviso do Ctrl+W aparece');
+    await page.evaluate(() => window.__aim.endStep());
+    await page.click('#btn-menu');
+    await choose(page, 'move', 'counterstrafe');
+    await page.selectOption('#cfg-crouch', 'KeyC');
+    await page.evaluate(() => window.__aim.startSession());
+    await sleep(300);
+    a(!(await page.isVisible('#key-warning')), 'agachando no C: aviso não aparece');
+    await page.evaluate(() => window.__aim.pressKey('KeyC'));
+    await sleep(300);
+    a(await page.evaluate(() => window.__aim.player.body.crouch) === 1, 'tecla C agacha quando escolhida');
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
+  console.log('movement.browser: tudo ok');
+} finally {
+  await browser.close();
+  server.kill();
+}
