@@ -19,6 +19,12 @@ import { Player } from './movement/player.js';
 import { profileFor } from './movement/profiles.js';
 import { createKeyState, keyDown, keyUp, releaseAll, wheelJump, inputFromKeys } from './movement/input.js';
 import { enterFullscreenWithKeyLock, exitFullscreen } from './movement/fullscreen.js';
+import { openTuningPanel } from './movement/tuning.js';
+
+// ?ajuste na URL: painel para calibrar o movimento. Os perfis ajustados valem para a sessão toda.
+const TUNING = new URLSearchParams(location.search).has('ajuste');
+const tunedProfiles = TUNING ? { cs2: profileFor('cs2'), valorant: profileFor('valorant') } : null;
+const movementProfile = (game) => (tunedProfiles ? tunedProfiles[game] : profileFor(game));
 
 const MODES = {
   flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode,
@@ -52,6 +58,7 @@ $('cfg-dpi').value = settings.dpi;
 $('cfg-game').addEventListener('change', () => {
   $('cfg-sens').value = GAMES[$('cfg-game').value].defaultSens;
   readSettings();
+  if (TUNING) openTuningPanel(tunedProfiles[settings.game]);
 });
 ['cfg-sens', 'cfg-dpi'].forEach((id) => $(id).addEventListener('input', readSettings));
 readSettings();
@@ -320,7 +327,7 @@ function nextStep() {
 function setupPlayer() {
   releaseAll(keys);
   if (mode.usesMovement) {
-    player = new Player(profileFor(settings.game), mode.collisionBoxes, mode.spawn);
+    player = new Player(movementProfile(settings.game), mode.collisionBoxes, mode.spawn);
     yaw = mode.spawn.yaw; pitch = 0;
   } else {
     player = null;
@@ -460,6 +467,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 show('menu');
+if (TUNING) openTuningPanel(tunedProfiles[settings.game]);
 frame();
 
 // Gancho para testes automatizados.
