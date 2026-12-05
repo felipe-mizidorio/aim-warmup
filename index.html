@@ -22,7 +22,12 @@
     <span>Tempo <b id="hud-time">60</b>s</span>
     <span>Pontos <b id="hud-score">0</b></span>
     <span>Precisão <b id="hud-acc">–</b></span>
+    <span id="hud-speed-wrap" class="hidden">Velocidade <b id="hud-speed">0</b></span>
   </div>
+
+  <p id="key-warning" class="banner hidden">
+    O navegador não deixou travar o teclado. Ctrl+W pode fechar a aba: use C para agachar (opção no menu).
+  </p>
 
   <!-- Menu inicial / configuração -->
   <section id="menu" class="panel">
@@ -77,11 +82,33 @@
 
     <fieldset>
       <legend>Modo</legend>
-      <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
-      <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
-      <label><input type="radio" name="mode" value="tracking" /> Tracking: mantenha a mira no alvo em movimento</label>
-      <label><input type="radio" name="mode" value="headshot" /> Headshot: microajustes até a cabeça</label>
-      <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="aim">Mira</button>
+        <button type="button" class="tab" data-tab="move">Movimentação</button>
+      </div>
+      <div data-pane="aim">
+        <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
+        <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
+        <label><input type="radio" name="mode" value="tracking" /> Tracking: mantenha a mira no alvo em movimento</label>
+        <label><input type="radio" name="mode" value="headshot" /> Headshot: microajustes até a cabeça</label>
+        <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
+      </div>
+      <div data-pane="move" hidden>
+        <label><input type="radio" name="mode" value="moveroutine" /> <b>Aquecimento de movimento</b> (~7,5 min, os 6 exercícios em sequência)</label>
+        <label><input type="radio" name="mode" value="counterstrafe" /> Counter-strafe: corra, pare e atire</label>
+        <label><input type="radio" name="mode" value="peek" /> Peek e atire: saia da quina, pare, mate e volte</label>
+        <label><input type="radio" name="mode" value="jiggle" /> Jiggle peek: veja o inimigo e volte antes do tiro</label>
+        <label><input type="radio" name="mode" value="widepeek" /> Wide peek: saia largo contra quem segura a quina</label>
+        <label><input type="radio" name="mode" value="crouchpeek" /> Crouch peek: saia agachado, abaixo da mira dele</label>
+        <label><input type="radio" name="mode" value="bhop" /> Bunny hop: percurso com pulos, contra o relógio</label>
+        <label>Tecla de agachar
+          <select id="cfg-crouch">
+            <option value="ControlLeft">Ctrl</option>
+            <option value="KeyC">C</option>
+          </select>
+        </label>
+        <p class="hint">WASD anda, Shift anda devagar, Espaço ou rodinha pula. O jogo entra em tela cheia para Ctrl+W não fechar a aba.</p>
+      </div>
     </fieldset>
 
     <p class="hint error" id="load-error" hidden></p>
@@ -116,10 +143,20 @@
     <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões</p>
     <label>Modo
       <select id="progress-mode">
-        <option value="flick">Flicks</option>
-        <option value="tracking">Tracking</option>
-        <option value="headshot">Headshot</option>
-        <option value="reaction">Reação</option>
+        <optgroup label="Mira">
+          <option value="flick">Flicks</option>
+          <option value="tracking">Tracking</option>
+          <option value="headshot">Headshot</option>
+          <option value="reaction">Reação</option>
+        </optgroup>
+        <optgroup label="Movimentação (por jogo)">
+          <option value="counterstrafe">Counter-strafe</option>
+          <option value="peek">Peek e atire</option>
+          <option value="jiggle">Jiggle peek</option>
+          <option value="widepeek">Wide peek</option>
+          <option value="crouchpeek">Crouch peek</option>
+          <option value="bhop">Bunny hop</option>
+        </optgroup>
       </select>
     </label>
     <p class="chart-title" id="progress-metric"></p>

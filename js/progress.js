@@ -11,13 +11,15 @@ const AXIS_TEXT = '#8b949e';
 const SURFACE = '#0d1117';
 
 let currentKey = 'flick';
+let currentGame = null; // jogo escolhido no menu (os modos de movimento são separados por jogo)
 let points = [];
 let hoverIndex = -1;
 
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const fmtDateTime = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-export function openProgress() {
+export function openProgress(game = null) {
+  currentGame = game;
   render();
 }
 
@@ -50,12 +52,13 @@ export function initProgress() {
 function render() {
   const history = loadHistory();
   const m = MODE_METRICS[currentKey];
-  points = stepsForMode(history, currentKey);
+  points = stepsForMode(history, currentKey, currentGame);
   hoverIndex = -1;
 
   $('progress-sessions').textContent = history.length;
   const s = summarize(points, currentKey);
-  $('progress-metric').textContent = `${m.label}${m.higherIsBetter ? ' (maior é melhor)' : ' (menor é melhor)'}`;
+  const gameTag = m.perGame && currentGame ? ` · só ${currentGame === 'cs2' ? 'CS2' : 'Valorant'}` : '';
+  $('progress-metric').textContent = `${m.label}${m.higherIsBetter ? ' (maior é melhor)' : ' (menor é melhor)'}${gameTag}`;
   $('progress-best').textContent = s.best == null ? '–' : m.format(s.best) + m.unit;
   $('progress-avg').textContent = s.recentAvg == null ? '–' : m.format(s.recentAvg) + m.unit;
   $('progress-count').textContent = s.count;
@@ -64,7 +67,7 @@ function render() {
 
   const rows = points.slice(-10).reverse().map((p) =>
     `<tr><td>${fmtDateTime(p.date)}</td><td>${GAMES[p.game]?.label ?? '–'}</td>` +
-    `<td>${p.kind === 'routine' ? 'Aquecimento' : 'Modo sozinho'}</td><td class="num">${m.format(p.value)}${m.unit}</td></tr>`);
+    `<td>${p.kind === 'routine' || p.kind === 'moveroutine' ? 'Aquecimento' : 'Modo sozinho'}</td><td class="num">${m.format(p.value)}${m.unit}</td></tr>`);
   $('progress-table').innerHTML = rows.length
     ? `<thead><tr><th>Quando</th><th>Jogo</th><th>Sessão</th><th class="num">${m.label}</th></tr></thead><tbody>${rows.join('')}</tbody>`
     : '';

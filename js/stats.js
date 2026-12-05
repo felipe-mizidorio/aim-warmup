@@ -28,7 +28,34 @@ export const MODE_METRICS = {
     value: (s) => s.metrics.avgReactionMs ?? null,
     format: (v) => Math.round(v).toString(),
   },
+  // Movimentação: a física muda entre CS2 e Valorant, então recordes e médias são por jogo.
+  counterstrafe: {
+    label: 'Tiros parados', unit: '%', higherIsBetter: true, perGame: true,
+    value: (s) => (s.metrics.accuratePct == null ? null : s.metrics.accuratePct * 100),
+    format: (v) => v.toFixed(1),
+  },
+  peek: cleanKillsMetric(),
+  widepeek: cleanKillsMetric(),
+  crouchpeek: cleanKillsMetric(),
+  jiggle: {
+    label: 'Peeks seguros', unit: '%', higherIsBetter: true, perGame: true,
+    value: (s) => (s.metrics.safePct == null ? null : s.metrics.safePct * 100),
+    format: (v) => v.toFixed(1),
+  },
+  bhop: {
+    label: 'Melhor percurso', unit: ' s', higherIsBetter: false, perGame: true,
+    value: (s) => s.metrics.bestRunS ?? null,
+    format: (v) => v.toFixed(2),
+  },
 };
+
+function cleanKillsMetric() {
+  return {
+    label: 'Abates limpos por minuto', unit: '/min', higherIsBetter: true, perGame: true,
+    value: (s) => (s.metrics.cleanKills ?? 0) / (s.seconds / 60),
+    format: (v) => v.toFixed(1),
+  };
+}
 
 export function loadHistory(storage = localStorage) {
   try {
@@ -51,10 +78,11 @@ export function clearHistory(storage = localStorage) {
 }
 
 /** Todas as etapas de um modo, em ordem cronológica, com o valor da métrica principal. */
-export function stepsForMode(history, key) {
+export function stepsForMode(history, key, game = null) {
   const m = MODE_METRICS[key];
   const out = [];
   for (const session of history) {
+    if (m.perGame && game && session.game !== game) continue;
     for (const step of session.steps) {
       if (step.key !== key) continue;
       const value = m.value(step);
@@ -82,13 +110,28 @@ export function summarize(points, key, recent = 5) {
  * Retorna { value, isRecord, vsAvg } onde vsAvg é a diferença percentual em
  * relação à média das últimas 5 (positiva = melhor).
  */
-export function compareStep(previousHistory, step) {
+export function compareStep(previousHistory, step, game = null) {
   const m = MODE_METRICS[step.key];
+  if (!m) return null;
   const value = m.value(step);
   if (value == null || !Number.isFinite(value)) return null;
-  const prev = summarize(stepsForMode(previousHistory, step.key), step.key);
+  const prev = summarize(stepsForMode(previousHistory, step.key, game), step.key);
   if (!prev.count) return { value, isRecord: false, first: true, vsAvg: null };
   const isRecord = m.higherIsBetter ? value > prev.best : value < prev.best;
   const diff = prev.recentAvg ? (value - prev.recentAvg) / prev.recentAvg : null;
   return { value, isRecord, first: false, vsAvg: diff == null ? null : (m.higherIsBetter ? diff : -diff) };
+}
+
+/**
+ * Pior técnica de movimento do dia: a etapa que ficou mais abaixo da própria
+ * média recente (em %, para comparar unidades diferentes). Recebe
+ * [{ key, vsAvg } | null]; devolve a chave ou null se nenhuma ficou abaixo.
+ */
+export function worstTechnique(comparisons) {
+  let worst = null;
+  for (const c of comparisons) {
+    if (!c || c.vsAvg == null || c.vsAvg >= 0 || !MODE_METRICS[c.key]?.perGame) continue;
+    if (!worst || c.vsAvg < worst.vsAvg) worst = c;
+  }
+  return worst ? worst.key : null;
 }
