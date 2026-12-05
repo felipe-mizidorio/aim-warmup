@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { pct, ms, avg } from '../base.js';
 import { MovementMode } from './base.js';
 import { ROOMS } from '../../movement/rooms.js';
-import { createEnemy, updateEnemy, enemyHitBoxes } from '../../movement/enemy.js';
+import { createEnemy, updateEnemy, enemyHitBoxes, playerHead } from '../../movement/enemy.js';
+import { lineOfSight } from '../../movement/collision.js';
 
 // Peek e atire (strafe / short peek): atrás de uma parede, um inimigo segura a
 // quina do outro lado. Saia, pare, mate e volte. Se ficar exposto tempo demais,
@@ -36,8 +37,13 @@ export class PeekMode extends MovementMode {
     ctx.message('Saia da quina, pare e atire');
   }
 
-  newEnemy() {
-    const spot = this.room.newSpot();
+  /** O inimigo neste lugar já veria o jogador? (o próximo só aparece com você atrás da parede) */
+  playerExposedTo(spot, ctx) {
+    const head = playerHead(ctx.player.body, ctx.player.profile);
+    return [head, { ...head, y: ctx.player.body.pos.y + 0.1 }].some((p) => lineOfSight(spot.pos, p, this.boxes));
+  }
+
+  newEnemy(spot = this.room.newSpot()) {
     this.enemy = createEnemy({ ...spot, ...this.enemyOptions });
     const hb = enemyHitBoxes(this.enemy);
     this.enemyMeshes = [this.addBoxMesh(hb.body, ENEMY_MATERIAL), this.addBoxMesh(hb.head, HEAD_MATERIAL)];
@@ -47,7 +53,7 @@ export class PeekMode extends MovementMode {
   }
 
   removeEnemy() {
-    for (const m of this.enemyMeshes) { this.world.remove(m); m.geometry.dispose(); }
+    for (const m of this.enemyMeshes) { this.world.remove(m); m.traverse((o) => o.geometry?.dispose()); }
     this.enemyMeshes = [];
     this.enemy = null;
   }
@@ -66,7 +72,12 @@ export class PeekMode extends MovementMode {
   update(dt, ctx) {
     if (!this.enemy) {
       this.gap -= dt;
-      if (this.gap <= 0) { ctx.message(''); this.newEnemy(); }
+      if (this.gap > 0) return;
+      this.nextSpot ??= this.room.newSpot();
+      if (this.playerExposedTo(this.nextSpot, ctx)) { ctx.message('Volte para trás da parede'); return; }
+      ctx.message('');
+      this.newEnemy(this.nextSpot);
+      this.nextSpot = null;
       return;
     }
     this.roundTime += dt;

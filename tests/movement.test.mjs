@@ -175,7 +175,7 @@ function world(body, inp, profile, boxes, seconds) {
   const idle = inputFromKeys(k, binds, 0, 0);
   a(idle.forward === 0 && idle.right === 0, 'teclado: releaseAll solta tudo (sem tecla presa ao perder o foco)');
   wheelJump(k, 1000);
-  a(inputFromKeys(k, binds, 0, 1040).jump && !inputFromKeys(k, binds, 0, 1060).jump, 'teclado: rodinha dá um pulso de pulo de 50 ms');
+  a(inputFromKeys(k, binds, 0, 1001).jumpPress && !inputFromKeys(k, binds, 0, 1002).jumpPress, 'teclado: cada clique da rodinha é um aperto de pulo (usado uma vez)');
   keyDown(k, 'KeyC');
   a(!inputFromKeys(k, binds, 0, 0).crouch && inputFromKeys(k, { crouch: 'KeyC' }, 0, 0).crouch, 'teclado: agachar segue a tecla escolhida');
 }
@@ -264,6 +264,40 @@ for (const variant of ['short', 'wide', 'jiggle', 'crouch']) {
   const spot = room.enemySpots[0];
   const out = { x: 3, y: cs2.eyeStand, z: room.spawn.z };
   a(lineOfSight(out, spot.pos, room.boxes), 'sala: saindo da quina para a direita, o inimigo aparece');
+}
+
+// ---------- Correções da revisão ----------
+for (const profile of [cs2, val]) {
+  // Girar a rodinha sem parar (um clique a cada 20 ms) tem que pular várias vezes, não só uma.
+  const k = createKeyState();
+  const p = new Player(profile, [], { x: 0, z: 0, yaw: 0 });
+  let jumps = 0, wasGround = true, nextNotch = 0;
+  for (let t = 0; t < 3000; t += 1000 / 60) {
+    while (nextNotch <= t) { wheelJump(k, nextNotch); nextNotch += 20; }
+    p.update(1 / 60, inputFromKeys(k, { crouch: 'ControlLeft' }, 0, t));
+    if (wasGround && !p.body.onGround) jumps++;
+    wasGround = p.body.onGround;
+  }
+  a(jumps >= 3, `${profile.id}: girando a rodinha, pula ${jumps} vezes em 3 s`);
+}
+{
+  // A câmera é suavizada entre os passos de 128 Hz (telas de 144/240 Hz).
+  const p = new Player(cs2, [], { x: 0, z: 0, yaw: 0 });
+  p.body.vel.z = -cs2.runSpeed;
+  const W = input({ forward: 1 });
+  p.update(1 / 128, W);
+  const z0 = p.renderEye.z;
+  p.update(1 / 512, W);
+  const z1 = p.renderEye.z;
+  p.update(1 / 512, W);
+  const z2 = p.renderEye.z;
+  a(z1 < z0 && z2 < z1, `câmera suavizada: anda mesmo em quadros sem passo de física (${z0.toFixed(4)} → ${z1.toFixed(4)} → ${z2.toFixed(4)})`);
+}
+{
+  const pv = new Player(val, [], { x: 0, z: 0, yaw: 0 });
+  a(pv.formatSpeed(1.69) === '1.7 m/s', 'Valorant: velocidade com uma casa decimal (limite de precisão é 1,69 m/s)');
+  const pc = new Player(cs2, [], { x: 0, z: 0, yaw: 0 });
+  a(pc.formatSpeed(73.4) === '73 u/s', 'CS2: velocidade em u/s inteiros');
 }
 
 console.log('movement: tudo ok');
