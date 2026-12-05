@@ -84,6 +84,7 @@ export function summarize(points, key, recent = 5) {
  */
 export function compareStep(previousHistory, step) {
   const m = MODE_METRICS[step.key];
+  if (!m) return null;
   const value = m.value(step);
   if (value == null || !Number.isFinite(value)) return null;
   const prev = summarize(stepsForMode(previousHistory, step.key), step.key);

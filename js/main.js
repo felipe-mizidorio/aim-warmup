@@ -8,8 +8,17 @@ import { loadHistory, saveSession, compareStep, MODE_METRICS } from './stats.js'
 import { initProgress, openProgress } from './progress.js';
 import { parseCrosshairCode } from './crosshair/index.js';
 import { drawCrosshair, defaultSpec } from './crosshair/draw.js';
+import { CounterStrafeMode } from './modes/movement/counterstrafe.js';
+import { FLOOR_Y } from './modes/movement/base.js';
+import { Player } from './movement/player.js';
+import { profileFor } from './movement/profiles.js';
+import { createKeyState, keyDown, keyUp, releaseAll, wheelJump, inputFromKeys } from './movement/input.js';
+import { enterFullscreenWithKeyLock, exitFullscreen } from './movement/fullscreen.js';
 
-const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
+const MODES = {
+  flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode,
+  counterstrafe: CounterStrafeMode,
+};
 const ROUND_SECONDS = 60;            // um modo sozinho
 const ROUTINE = ['flick', 'tracking', 'headshot', 'reaction'];
 const ROUTINE_STEP_SECONDS = 75;     // 4 × 75 s = 5 min de aquecimento
@@ -18,7 +27,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- Configuração (salva no navegador) ----------
 const SETTINGS_KEY = 'aim-warmup:settings';
-const settings = Object.assign({ game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
+const settings = Object.assign({ game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080, crouchKey: 'ControlLeft' },
   JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 
 function readSettings() {
@@ -118,6 +127,21 @@ $('xhair-box').addEventListener('toggle', renderCrosshairs); // a prévia só te
 $('btn-xhair-reset').addEventListener('click', () => { $('cfg-xhair').value = ''; applyCrosshairCode(); });
 describeCrosshair();
 
+// ---------- Abas do menu (Mira / Movimentação) e tecla de agachar ----------
+function showTab(tab) {
+  document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+  const pane = document.querySelector(`[data-pane=${tab}]`);
+  if (!pane.querySelector('input[name=mode]:checked')) pane.querySelector('input[name=mode]').checked = true;
+}
+document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('cfg-crouch').value = settings.crouchKey;
+if (!$('cfg-crouch').value) { settings.crouchKey = 'ControlLeft'; $('cfg-crouch').value = 'ControlLeft'; }
+$('cfg-crouch').addEventListener('change', () => {
+  settings.crouchKey = $('cfg-crouch').value;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+});
+
 // ---------- Cena 3D ----------
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -181,8 +205,31 @@ async function lockPointer() {
 }
 
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && (state === 'playing' || state === 'interlude')) pause();
+  if (document.pointerLockElement) return;
+  releaseAll(keys);
+  if (state === 'playing' || state === 'interlude') pause();
 });
+
+// ---------- Teclado (modos de movimento) ----------
+const keys = createKeyState();
+let player = null;
+// Atalhos do navegador que atrapalham (Ctrl+S salvar, Ctrl+D favoritos...). Ctrl+W só a trava de teclado segura.
+const BLOCK = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'Space']);
+const playingMovement = () => player && (state === 'playing' || state === 'interlude');
+
+document.addEventListener('keydown', (e) => {
+  if (!playingMovement()) return;
+  if (BLOCK.has(e.code) || e.ctrlKey) e.preventDefault();
+  if (e.code === 'Escape') { if (document.pointerLockElement) document.exitPointerLock(); else pause(); return; }
+  keyDown(keys, e.code);
+});
+document.addEventListener('keyup', (e) => keyUp(keys, e.code));
+window.addEventListener('blur', () => releaseAll(keys));
+canvas.addEventListener('wheel', (e) => {
+  if (!playingMovement()) return;
+  e.preventDefault();
+  wheelJump(keys, performance.now());
+}, { passive: false });
 
 // ---------- Fluxo do jogo ----------
 // Uma "sessão" é uma fila de etapas: um modo sozinho (60 s) ou a rotina de
@@ -199,10 +246,19 @@ let sessionKind = 'flick';
 const raycaster = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
 
+let flashTimer = null;
 const ctx = {
   camera,
+  player: null,
   aimRay() { raycaster.setFromCamera(CENTER, camera); return raycaster; },
-  message(text) { $('center-msg').textContent = text; },
+  message(text) { $('center-msg').textContent = text; $('center-msg').className = ''; },
+  /** Aviso rápido no centro (some sozinho). */
+  flash(text, kind = 'ok') {
+    $('center-msg').textContent = text;
+    $('center-msg').className = kind;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => ctx.message(''), 900);
+  },
 };
 
 function show(panelId) {
@@ -225,6 +281,13 @@ function startSession() {
   done = [];
   yaw = 0; pitch = THREE.MathUtils.degToRad(2);
   show(null);
+  $('key-warning').classList.add('hidden');
+  if (queue.some((step) => new MODES[step.key]().usesMovement)) {
+    // Tela cheia + trava de teclado para Ctrl+W (agachar + andar) não fechar a aba.
+    enterFullscreenWithKeyLock().then(({ keyLock }) => {
+      $('key-warning').classList.toggle('hidden', keyLock || settings.crouchKey !== 'ControlLeft');
+    });
+  }
   lockPointer();
   nextStep();
 }
@@ -234,6 +297,7 @@ function nextStep() {
   const step = queue.shift();
   currentStep = step;
   mode = new MODES[step.key]();
+  setupPlayer();
   timeLeft = step.seconds;
   $('hud-mode').textContent = mode.name;
   if (done.length) {
@@ -243,6 +307,26 @@ function nextStep() {
   } else {
     beginStep();
   }
+}
+
+/** Modos de movimento ganham um jogador; os de mira voltam à câmera parada na origem. */
+function setupPlayer() {
+  releaseAll(keys);
+  if (mode.usesMovement) {
+    player = new Player(profileFor(settings.game), mode.collisionBoxes, mode.spawn);
+    yaw = mode.spawn.yaw; pitch = 0;
+  } else {
+    player = null;
+  }
+  ctx.player = player;
+  placeCamera();
+  $('hud-speed-wrap').classList.toggle('hidden', !player);
+}
+
+function placeCamera() {
+  if (!player) { camera.position.set(0, 0, 0); return; }
+  const eye = player.eyePosition;
+  camera.position.set(eye.x, eye.y + FLOOR_Y, eye.z);
 }
 
 function beginStep() {
@@ -264,6 +348,7 @@ function finish() {
   state = 'results';
   if (mode) { mode.dispose(scene); mode = null; }
   if (document.pointerLockElement) document.exitPointerLock();
+  exitFullscreen();
   // Compara com o histórico anterior e só depois salva esta sessão.
   const previous = loadHistory();
   const comparisons = done.map((step) => compareStep(previous, step));
@@ -311,6 +396,8 @@ function toMenu() {
   state = 'menu';
   ctx.message('');
   if (mode) { mode.dispose(scene); mode = null; }
+  player = null; ctx.player = null;
+  exitFullscreen();
   show('menu');
 }
 
@@ -341,6 +428,13 @@ function frame() {
     if (interludeLeft <= 0) beginStep();
   } else if (state === 'playing' && mode) {
     timeLeft -= dt;
+    if (player) {
+      player.update(dt, inputFromKeys(keys, { crouch: settings.crouchKey }, yaw, performance.now()));
+      placeCamera();
+      const info = player.shotInfo();
+      $('hud-speed').textContent = `${Math.round(info.speed)} ${player.speedUnit}`;
+      $('hud-speed').classList.toggle('accurate', info.accurate);
+    }
     mode.update(dt, ctx);
     $('hud-time').textContent = Math.max(0, Math.ceil(timeLeft));
     $('hud-score').textContent = mode.score;
@@ -357,6 +451,10 @@ frame();
 window.__aim = {
   get state() { return state; },
   get mode() { return mode; },
+  get player() { return player; },
+  get done() { return done; },
+  pressKey(code) { keyDown(keys, code); },
+  releaseKey(code) { keyUp(keys, code); },
   camera, ctx, startSession, shoot, endStep, showProgress,
   skipInterlude() { if (state === 'interlude') interludeLeft = 0; },
   enableTestMode() { testMode = true; },

@@ -22,7 +22,12 @@
     <span>Tempo <b id="hud-time">60</b>s</span>
     <span>Pontos <b id="hud-score">0</b></span>
     <span>Precisão <b id="hud-acc">–</b></span>
+    <span id="hud-speed-wrap" class="hidden">Velocidade <b id="hud-speed">0</b></span>
   </div>
+
+  <p id="key-warning" class="banner hidden">
+    O navegador não deixou travar o teclado. Ctrl+W pode fechar a aba: use C para agachar (opção no menu).
+  </p>
 
   <!-- Menu inicial / configuração -->
   <section id="menu" class="panel">
@@ -77,11 +82,27 @@
 
     <fieldset>
       <legend>Modo</legend>
-      <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
-      <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
-      <label><input type="radio" name="mode" value="tracking" /> Tracking: mantenha a mira no alvo em movimento</label>
-      <label><input type="radio" name="mode" value="headshot" /> Headshot: microajustes até a cabeça</label>
-      <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="aim">Mira</button>
+        <button type="button" class="tab" data-tab="move">Movimentação</button>
+      </div>
+      <div data-pane="aim">
+        <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
+        <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
+        <label><input type="radio" name="mode" value="tracking" /> Tracking: mantenha a mira no alvo em movimento</label>
+        <label><input type="radio" name="mode" value="headshot" /> Headshot: microajustes até a cabeça</label>
+        <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
+      </div>
+      <div data-pane="move" hidden>
+        <label><input type="radio" name="mode" value="counterstrafe" /> Counter-strafe: corra, pare e atire</label>
+        <label>Tecla de agachar
+          <select id="cfg-crouch">
+            <option value="ControlLeft">Ctrl</option>
+            <option value="KeyC">C</option>
+          </select>
+        </label>
+        <p class="hint">WASD anda, Shift anda devagar, Espaço ou rodinha pula. O jogo entra em tela cheia para Ctrl+W não fechar a aba.</p>
+      </div>
     </fieldset>
 
     <p class="hint error" id="load-error" hidden></p>

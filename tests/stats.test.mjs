@@ -33,3 +33,4 @@ const faster = compareStep(h, reaction(250));
 a(faster.isRecord && faster.vsAvg > 0, 'reação mais rápida é recorde (menor é melhor)');
 
 a(compareStep(h, { key: 'tracking', seconds: 60, metrics: { accuracy: 0.5 } }).first, 'primeira vez num modo');
+a(compareStep(h, { key: 'modo-sem-metrica', seconds: 60, metrics: {} }) === null, 'modo sem métrica no Progresso não quebra o resultado');
