@@ -27,7 +27,7 @@
 
 ---
 
-### Tarefa 1: Perfis e física de movimento (sem colisão)
+### Task 1: Perfis e física de movimento (sem colisão)
 
 **Files:** Create `js/movement/profiles.js`, `js/movement/physics.js`, `tests/movement.test.mjs`
 
@@ -65,7 +65,7 @@
 - [ ] **Passo 4:** `node tests/movement.test.mjs` → todas as linhas `ok`.
 - [ ] **Passo 5:** commit `Física de movimento com perfis do CS2 e do Valorant`.
 
-### Tarefa 2: Colisão com caixas
+### Task 2: Colisão com caixas
 
 **Files:** Create `js/movement/collision.js`; Modify `tests/movement.test.mjs`
 
@@ -80,7 +80,7 @@
 - [ ] **Passo 4:** rodar → `ok`.
 - [ ] **Passo 5:** commit `Colisão do jogador com caixas`.
 
-### Tarefa 3: Teclado e jogador
+### Task 3: Teclado e jogador
 
 **Files:** Create `js/movement/input.js`, `js/movement/player.js`; Modify `tests/movement.test.mjs`
 
@@ -96,7 +96,7 @@
 - [ ] **Passo 4:** rodar → `ok`.
 - [ ] **Passo 5:** commit `Teclado e jogador com passo fixo`.
 
-### Tarefa 4: Integração no jogo + exercício Counter-strafe
+### Task 4: Integração no jogo + exercício Counter-strafe
 
 **Files:** Create `js/modes/movement/base.js`, `js/modes/movement/counterstrafe.js`, `js/movement/fullscreen.js`; Modify `js/main.js`, `js/modes/base.js`, `index.html`, `css/style.css`
 
@@ -119,7 +119,7 @@
 - [ ] **Passo 5:** teste do Review Focus: com `navigator.keyboard` removido no Playwright, `#key-warning` aparece e `KeyC` agacha quando `crouchKey = 'KeyC'`.
 - [ ] **Passo 6:** commit `Movimentação no jogo e exercício de counter-strafe`.
 
-### Tarefa 5: Inimigos que atiram de volta
+### Task 5: Inimigos que atiram de volta
 
 **Files:** Create `js/movement/enemy.js`; Modify `tests/movement.test.mjs`
 
@@ -135,7 +135,7 @@
 - [ ] **Passo 4:** rodar → `ok`.
 - [ ] **Passo 5:** commit `Inimigos com reação e giro de mira`.
 
-### Tarefa 6: Salas e exercícios de peek
+### Task 6: Salas e exercícios de peek
 
 **Files:** Create `js/movement/rooms.js`, `js/modes/movement/peek.js`, `js/modes/movement/widepeek.js`, `js/modes/movement/jiggle.js`, `js/modes/movement/crouchpeek.js`; Modify `js/main.js` (registrar), `index.html` (rádios), `tests/movement.test.mjs`
 
@@ -159,7 +159,7 @@
 - [ ] **Passo 4:** rodar → `ok`.
 - [ ] **Passo 5:** commit `Exercícios de peek: peek e atire, wide, jiggle e crouch`.
 
-### Tarefa 7: Bunny hop
+### Task 7: Bunny hop
 
 **Files:** Create `js/modes/movement/bhop.js`; Modify `js/movement/rooms.js`, `js/main.js`, `index.html`
 
@@ -171,7 +171,7 @@
 - [ ] **Passo 4:** rodar → `ok`.
 - [ ] **Passo 5:** commit `Exercício de bunny hop`.
 
-### Tarefa 8: Aquecimento de movimento, Progresso por jogo e pior técnica do dia
+### Task 8: Aquecimento de movimento, Progresso por jogo e pior técnica do dia
 
 **Files:** Modify `js/stats.js`, `js/progress.js`, `js/main.js`, `index.html`, `tests/stats.test.mjs`
 
@@ -194,7 +194,7 @@
 - [ ] **Passo 4:** rodar todos os testes Node e o do navegador → `ok`.
 - [ ] **Passo 5:** commit `Aquecimento de movimento e Progresso separado por jogo`.
 
-### Tarefa 9: Painel de ajuste, README e calibração com Felipe
+### Task 9: Painel de ajuste, README e calibração com Felipe
 
 **Files:** Create `js/movement/tuning.js`; Modify `js/main.js`, `README.md`
 
