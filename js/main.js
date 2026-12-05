@@ -4,7 +4,7 @@ import { FlickMode } from './modes/flick.js';
 import { TrackingMode } from './modes/tracking.js';
 import { HeadshotMode } from './modes/headshot.js';
 import { ReactionMode } from './modes/reaction.js';
-import { loadHistory, saveSession, compareStep, MODE_METRICS } from './stats.js';
+import { loadHistory, saveSession, compareStep, worstTechnique, MODE_METRICS } from './stats.js';
 import { initProgress, openProgress } from './progress.js';
 import { parseCrosshairCode } from './crosshair/index.js';
 import { drawCrosshair, defaultSpec } from './crosshair/draw.js';
@@ -27,6 +27,7 @@ const MODES = {
 const ROUND_SECONDS = 60;            // um modo sozinho
 const ROUTINE = ['flick', 'tracking', 'headshot', 'reaction'];
 const ROUTINE_STEP_SECONDS = 75;     // 4 × 75 s = 5 min de aquecimento
+const MOVE_ROUTINE = ['counterstrafe', 'peek', 'jiggle', 'widepeek', 'crouchpeek', 'bhop']; // 6 × 75 s ≈ 7,5 min
 const INTERLUDE_SECONDS = 3;         // contagem entre as etapas da rotina
 const $ = (id) => document.getElementById(id);
 
@@ -274,6 +275,7 @@ function show(panelId) {
 
 function buildQueue(choice) {
   if (choice === 'routine') return ROUTINE.map((key) => ({ key, seconds: ROUTINE_STEP_SECONDS }));
+  if (choice === 'moveroutine') return MOVE_ROUTINE.map((key) => ({ key, seconds: ROUTINE_STEP_SECONDS }));
   return [{ key: choice, seconds: ROUND_SECONDS }];
 }
 
@@ -356,7 +358,7 @@ function finish() {
   exitFullscreen();
   // Compara com o histórico anterior e só depois salva esta sessão.
   const previous = loadHistory();
-  const comparisons = done.map((step) => compareStep(previous, step));
+  const comparisons = done.map((step) => compareStep(previous, step, settings.game));
   saveSession({
     date: new Date().toISOString(),
     game: settings.game,
@@ -375,6 +377,13 @@ function finish() {
       dl.insertAdjacentHTML('beforeend', `<dt>${k}</dt><dd>${v}</dd>`);
     }
   });
+  // Aquecimento de movimento: destaca a técnica que ficou mais abaixo da sua média.
+  const worst = worstTechnique(comparisons.map((c, i) => (c ? { key: done[i].key, vsAvg: c.vsAvg } : null)));
+  if (worst && done.length > 1) {
+    const i = done.findIndex((d) => d.key === worst);
+    const pctTxt = `−${Math.abs(comparisons[i].vsAvg * 100).toFixed(0)}%`;
+    dl.insertAdjacentHTML('afterbegin', `<dt class="worst">Pior técnica hoje: ${done[i].name}</dt><dd class="worst">${pctTxt} vs. sua média</dd>`);
+  }
   $('results-title').textContent = done.length > 1 ? 'Aquecimento concluído' : `Resultado: ${done[0].name}`;
   show('results');
 }
@@ -394,7 +403,7 @@ function compareBadge(key, c) {
 function showProgress() {
   state = 'progress';
   show('progress');
-  openProgress();
+  openProgress(settings.game);
 }
 
 function toMenu() {
