@@ -1,6 +1,8 @@
 import { PROFILES, profileFor } from '../js/movement/profiles.js';
 import { createBody, applyMovement, horizontalSpeed, isAccurate } from '../js/movement/physics.js';
 import { box, moveAndCollide, segmentHitsBox, lineOfSight } from '../js/movement/collision.js';
+import { createKeyState, keyDown, keyUp, releaseAll, wheelJump, inputFromKeys } from '../js/movement/input.js';
+import { Player } from '../js/movement/player.js';
 
 const a = (c, m) => { if (!c) throw new Error('FALHOU: ' + m); console.log('ok', m); };
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
@@ -156,6 +158,46 @@ function world(body, inp, profile, boxes, seconds) {
   a(!lineOfSight(eye, { x: 0, y: 1.6, z: -10 }, [wall]), 'linha de visão: parede bloqueia');
   a(lineOfSight(eye, { x: 5, y: 1.6, z: -10 }, [wall]), 'linha de visão: livre ao lado da parede');
   a(segmentHitsBox(eye, { x: 0, y: 1.6, z: -10 }, wall) && !segmentHitsBox(eye, { x: 0, y: 1.6, z: -3 }, wall), 'segmento só bate se chega na caixa');
+}
+
+// ---------- Teclado ----------
+{
+  const binds = { crouch: 'ControlLeft' };
+  const k = createKeyState();
+  keyDown(k, 'KeyA'); keyDown(k, 'KeyD');
+  a(inputFromKeys(k, binds, 0, 0).right === 0, 'teclado: A + D juntos se anulam (counter-strafe)');
+  keyUp(k, 'KeyA');
+  a(inputFromKeys(k, binds, 0, 0).right === 1, 'teclado: soltando A, D anda para a direita');
+  keyDown(k, 'KeyW');
+  releaseAll(k);
+  const idle = inputFromKeys(k, binds, 0, 0);
+  a(idle.forward === 0 && idle.right === 0, 'teclado: releaseAll solta tudo (sem tecla presa ao perder o foco)');
+  wheelJump(k, 1000);
+  a(inputFromKeys(k, binds, 0, 1040).jump && !inputFromKeys(k, binds, 0, 1060).jump, 'teclado: rodinha dá um pulso de pulo de 50 ms');
+  keyDown(k, 'KeyC');
+  a(!inputFromKeys(k, binds, 0, 0).crouch && inputFromKeys(k, { crouch: 'KeyC' }, 0, 0).crouch, 'teclado: agachar segue a tecla escolhida');
+}
+
+// ---------- Jogador ----------
+{
+  const W = input({ forward: 1 });
+  const big = new Player(cs2, [], { x: 0, z: 0, yaw: 0 });
+  big.update(1.0, W); // quadro travado: limitado a 0,25 s
+  const small = new Player(cs2, [], { x: 0, z: 0, yaw: 0 });
+  for (let i = 0; i < 32; i++) small.update(DT, W);
+  a(near(big.body.pos.z, small.body.pos.z, Math.abs(small.body.pos.z) * 0.01), 'jogador: quadro de 1 s anda o mesmo que 0,25 s em passos de 1/128');
+  const wall = box(0, -1.5, 4, 0.2, 3);
+  const p = new Player(cs2, [wall], { x: 0, z: 0, yaw: 0 });
+  for (let i = 0; i < 10; i++) p.update(1.0, W);
+  a(p.body.pos.z - cs2.halfWidth >= -1.4 - 1e-6, 'jogador: quadros travados não atravessam parede fina');
+  const c = new Player(cs2, [], { x: 0, z: 0, yaw: 0 });
+  a(near(c.eyePosition.y, cs2.eyeStand, 1e-9), 'jogador: olhos na altura em pé');
+  for (let i = 0; i < 20; i++) c.update(1 / 128, input({ crouch: true }));
+  a(near(c.eyePosition.y, cs2.eyeCrouch, 1e-9), 'jogador: olhos descem até a altura agachado em crouchTime');
+  const s = new Player(cs2, [], { x: 0, z: 0, yaw: 0 });
+  for (let i = 0; i < 128; i++) s.update(DT, W);
+  const info = s.shotInfo();
+  a(near(info.speed, 215, 2) && !info.accurate, `jogador: shotInfo em u/s no CS2 (${info.speed.toFixed(1)})`);
 }
 
 console.log('movement: tudo ok');
