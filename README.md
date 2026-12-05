@@ -42,6 +42,20 @@ Cada modo sozinho dura 60 s.
 - [x] **Reação:** espere o alvo aparecer perto da mira e atire; atirar antes conta como "cedo demais".
 - [x] **Aquecimento completo:** os 4 modos em sequência, 75 s cada (~5 min), com contagem de 3 s entre eles.
 
+## Mira
+
+No menu, abra **Mira** e cole o código de compartilhamento da sua mira:
+
+- **CS2:** Configurações > Mira > Compartilhar ou importar > Copiar (código que começa com `CS`). Os códigos `CSGO-...` gerados pelo CS2 em setembro de 2026 também funcionam; os do CS:GO antigo não (o próprio CS2 não aceita mais).
+- **Valorant:** Configurações > Mira > Exportar perfil (código que começa com `0;`). Só a mira principal é usada.
+
+O tamanho segue cada jogo:
+
+- O CS2 guarda no código a altura de tela em que a mira foi feita e a reescala para manter a proporção da tela. O jogo faz o mesmo com a altura da janela, então não precisa informar resolução. (Resolução esticada 4:3 ainda não é considerada.)
+- O Valorant desenha a mira em pixels fixos, então ela fica menor em telas maiores. Por isso, com código do Valorant, escolha a resolução que você usa lá.
+
+A escala usa a altura da janela, a mesma referência do FOV vertical, então a mira fica na mesma proporção dos alvos que no jogo. A mira aparece sempre "parada": o jogo não tem recuo, então não há abertura ao andar ou atirar. Os estilos círculo e quadrado do CS2 são aproximados.
+
 ## Progresso
 
 Cada sessão terminada fica salva no próprio navegador (`localStorage`); nada é enviado para fora. No fim de cada modo o jogo mostra se você bateu seu recorde ou como foi em relação à média das últimas 5 vezes. A tela **Ver progresso** tem, por modo, um gráfico da evolução, o melhor resultado, a média recente e as últimas 10 sessões.
@@ -62,6 +76,7 @@ O histórico é de cada navegador: Chrome e Edge, ou dois computadores, têm his
 ```bash
 node tests/sensitivity.test.mjs
 node tests/stats.test.mjs
+node tests/crosshair.test.mjs
 ```
 
 ## Estrutura
@@ -71,5 +86,6 @@ node tests/stats.test.mjs
 - `js/sensitivity.js`: conversão de sensibilidade
 - `js/stats.js`: histórico salvo no navegador, recordes e médias
 - `js/progress.js`: tela de Progresso e gráfico
+- `js/crosshair/`: leitura dos códigos de mira (`valorant.js`, `cs2.js`), cálculo em pixels (`index.js`) e desenho (`draw.js`)
 - `js/modes/`: um arquivo por modo de treino (`base.js` tem a interface comum)
-- `vendor/`: Three.js r170 (licença MIT em `vendor/THREE-LICENSE`)
+- `vendor/`: Three.js r170 (licença MIT em `vendor/THREE-LICENSE`) e csgo-sharecode 7.0.1 (licença MIT em `vendor/csgo-sharecode/LICENSE`)

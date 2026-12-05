@@ -3,11 +3,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; col
   font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 #view { display: block; width: 100vw; height: 100vh; }
 
-#crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-#crosshair::before, #crosshair::after { content: ""; position: absolute; background: #00ff88;
-  box-shadow: 0 0 0 1px rgba(0,0,0,.8); }
-#crosshair::before { width: 14px; height: 2px; left: -7px; top: -1px; }
-#crosshair::after  { width: 2px; height: 14px; left: -1px; top: -7px; }
+#crosshair { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
 
 #hud { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 24px;
   padding: 6px 16px; background: rgba(0,0,0,.45); border-radius: 6px; font-variant-numeric: tabular-nums; }
@@ -19,7 +15,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1117; col
 fieldset { border: 1px solid #30363d; border-radius: 8px; margin: 0 0 14px; padding: 10px 14px; }
 legend { color: #8b949e; padding: 0 4px; }
 label { display: block; margin: 6px 0; }
-select, input[type=number] { display: block; width: 100%; margin-top: 3px; padding: 6px 8px;
+select, input[type=number], input[type=text] { display: block; width: 100%; margin-top: 3px; padding: 6px 8px;
   background: #161b22; color: inherit; border: 1px solid #30363d; border-radius: 6px; font: inherit; }
 small { color: #8b949e; }
 .info { margin: 8px 0 0; color: #7ee2a8; font-size: 13px; }
@@ -59,3 +55,17 @@ dd.badge { color: #8b949e; font-weight: 500; }
 dd.badge.up { color: #3fb950; }
 dd.badge.down { color: #ff7b72; }
 .hidden { display: none !important; }
+
+.xhair-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+#xhair-preview { flex: none; width: 160px; height: 90px; border-radius: 6px; background: #3a4250; }
+.xhair-row > div { flex: 1; min-width: 0; }
+.xhair-row .info { margin: 0; }
+.info.error { color: #ff7b72; }
+button.small { padding: 6px; font-size: 13px; }
+label[hidden] { display: none; }
+/* O menu cresceu com a seção da mira: rola dentro do painel em telas baixas. */
+.panel { max-height: calc(100vh - 72px); overflow-y: auto; }
+details.box { border: 1px solid #30363d; border-radius: 8px; margin: 0 0 14px; padding: 10px 14px; }
+details.box summary { cursor: pointer; color: #8b949e; }
+details.box summary b { color: #e6edf3; font-weight: 600; }
+details.box[open] summary { margin-bottom: 6px; }

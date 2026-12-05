@@ -6,6 +6,8 @@ import { HeadshotMode } from './modes/headshot.js';
 import { ReactionMode } from './modes/reaction.js';
 import { loadHistory, saveSession, compareStep, MODE_METRICS } from './stats.js';
 import { initProgress, openProgress } from './progress.js';
+import { parseCrosshairCode } from './crosshair/index.js';
+import { drawCrosshair, defaultSpec } from './crosshair/draw.js';
 
 const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
 const ROUND_SECONDS = 60;            // um modo sozinho
@@ -16,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 
 // ---------- Configuração (salva no navegador) ----------
 const SETTINGS_KEY = 'aim-warmup:settings';
-const settings = Object.assign({ game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800 },
+const settings = Object.assign({ game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
   JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
 
 function readSettings() {
@@ -38,6 +40,83 @@ $('cfg-game').addEventListener('change', () => {
 });
 ['cfg-sens', 'cfg-dpi'].forEach((id) => $(id).addEventListener('input', readSettings));
 readSettings();
+
+// ---------- Mira (código do CS2 ou do Valorant) ----------
+// A mira é desenhada num canvas 2D por cima do jogo. A escala usa a altura da
+// janela, a mesma referência do FOV vertical, então mira e alvos ficam na
+// mesma proporção que no jogo.
+let crosshairSpec = null; // null = mira padrão
+try {
+  crosshairSpec = settings.crosshairCode ? parseCrosshairCode(settings.crosshairCode) : null;
+} catch {
+  settings.crosshairCode = ''; // código salvo estragado: volta à mira padrão
+}
+
+function currentSpec() { return crosshairSpec || defaultSpec(window.innerHeight); }
+
+function paintCrosshair(target, cssW, cssH) {
+  const dpr = window.devicePixelRatio || 1;
+  target.width = Math.round(cssW * dpr);
+  target.height = Math.round(cssH * dpr);
+  const g = target.getContext('2d');
+  g.clearRect(0, 0, target.width, target.height);
+  // Base da escala: altura da janela do jogo em pixels do dispositivo (também na prévia).
+  drawCrosshair(g, currentSpec(), Math.floor(target.width / 2), Math.floor(target.height / 2),
+    window.innerHeight * dpr, settings.valorantHeight);
+}
+
+function renderCrosshairs() {
+  paintCrosshair($('crosshair'), window.innerWidth, window.innerHeight);
+  const prev = $('xhair-preview');
+  paintCrosshair(prev, prev.clientWidth || 160, prev.clientHeight || 90);
+}
+
+function crosshairStatus(text, isError = false) {
+  $('cfg-xhair-info').textContent = text;
+  $('cfg-xhair-info').classList.toggle('error', isError);
+}
+
+function describeCrosshair() {
+  $('cfg-valres-wrap').hidden = crosshairSpec?.game !== 'valorant';
+  $('xhair-summary').textContent = { cs2: 'do CS2', valorant: 'do Valorant' }[crosshairSpec?.game] || 'padrão';
+  if (!crosshairSpec) return crosshairStatus('Usando a mira padrão.');
+  if (crosshairSpec.game === 'cs2') {
+    return crosshairStatus(`Mira do CS2 importada. Ela mantém a proporção da tela (código feito para ${crosshairSpec.refHeight} px de altura).`);
+  }
+  crosshairStatus('Mira do Valorant importada. Escolha a resolução que você usa lá: o Valorant não aumenta a mira em telas maiores.');
+}
+
+function applyCrosshairCode() {
+  const code = $('cfg-xhair').value.trim();
+  if (!code) {
+    crosshairSpec = null;
+    settings.crosshairCode = '';
+  } else {
+    try {
+      crosshairSpec = parseCrosshairCode(code);
+      settings.crosshairCode = code;
+    } catch (err) {
+      crosshairStatus(err.message, true); // código inválido: mantém a mira que estava
+      return;
+    }
+  }
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  describeCrosshair();
+  renderCrosshairs();
+}
+
+$('cfg-xhair').value = settings.crosshairCode;
+$('cfg-valres').value = String(settings.valorantHeight);
+if ($('cfg-valres').value === '') { settings.valorantHeight = 1080; $('cfg-valres').value = '1080'; }
+$('cfg-xhair').addEventListener('input', applyCrosshairCode);
+$('cfg-valres').addEventListener('change', () => {
+  settings.valorantHeight = parseInt($('cfg-valres').value, 10) || 1080;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  renderCrosshairs();
+});
+$('xhair-box').addEventListener('toggle', renderCrosshairs); // a prévia só tem tamanho com a seção aberta
+$('btn-xhair-reset').addEventListener('click', () => { $('cfg-xhair').value = ''; applyCrosshairCode(); });
+describeCrosshair();
 
 // ---------- Cena 3D ----------
 const canvas = $('view');
@@ -70,6 +149,7 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  renderCrosshairs();
 }
 window.addEventListener('resize', resize);
 resize();

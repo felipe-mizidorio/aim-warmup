@@ -13,7 +13,7 @@
 <body>
   <canvas id="view"></canvas>
 
-  <div id="crosshair" aria-hidden="true"></div>
+  <canvas id="crosshair" aria-hidden="true"></canvas>
 
   <div id="center-msg" aria-live="polite"></div>
 
@@ -45,6 +45,35 @@
       </label>
       <p class="info" id="cfg-info"></p>
     </fieldset>
+
+    <details id="xhair-box" class="box">
+      <summary>Mira: <b id="xhair-summary">padrão</b></summary>
+      <label>Código da mira <small>(CS2 ou Valorant; vazio = mira padrão)</small>
+        <input id="cfg-xhair" type="text" spellcheck="false" autocomplete="off" placeholder="CS…  ou  0;P;…" />
+      </label>
+      <label id="cfg-valres-wrap" hidden>Resolução que você usa no Valorant
+        <select id="cfg-valres">
+          <option value="720">1280 × 720</option>
+          <option value="768">1366 × 768</option>
+          <option value="900">1600 × 900</option>
+          <option value="960">1280 × 960 (4:3)</option>
+          <option value="1024">1280 × 1024 (5:4)</option>
+          <option value="1050">1680 × 1050</option>
+          <option value="1080">1920 × 1080</option>
+          <option value="1200">1920 × 1200</option>
+          <option value="1440">2560 × 1440</option>
+          <option value="1600">2560 × 1600</option>
+          <option value="2160">3840 × 2160</option>
+        </select>
+      </label>
+      <div class="xhair-row">
+        <canvas id="xhair-preview" aria-label="Prévia da mira"></canvas>
+        <div>
+          <p class="info" id="cfg-xhair-info"></p>
+          <button id="btn-xhair-reset" class="secondary small" type="button">Mira padrão</button>
+        </div>
+      </div>
+    </details>
 
     <fieldset>
       <legend>Modo</legend>
