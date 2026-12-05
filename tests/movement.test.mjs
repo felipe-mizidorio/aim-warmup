@@ -3,6 +3,7 @@ import { createBody, applyMovement, horizontalSpeed, isAccurate } from '../js/mo
 import { box, moveAndCollide, segmentHitsBox, lineOfSight } from '../js/movement/collision.js';
 import { createKeyState, keyDown, keyUp, releaseAll, wheelJump, inputFromKeys } from '../js/movement/input.js';
 import { Player } from '../js/movement/player.js';
+import { ROOMS } from '../js/movement/rooms.js';
 import { createEnemy, updateEnemy, playerHead, playerSawEnemy, enemyHitBoxes } from '../js/movement/enemy.js';
 
 const a = (c, m) => { if (!c) throw new Error('FALHOU: ' + m); console.log('ok', m); };
@@ -240,6 +241,29 @@ function timeToFire(enemy, body, boxesAt, seconds = 2) {
   a(playerSawEnemy(eye, peeker, []) && !playerSawEnemy(eye, peeker, [wall]), 'jogador vê o inimigo só com linha de visão');
   const hb = enemyHitBoxes(peeker);
   a(hb.head.min.y > hb.body.max.y - 1e-9 && hb.head.max.y > enemyPos.y, 'hitbox: cabeça em cima do corpo, na altura dos olhos');
+}
+
+// ---------- Salas ----------
+for (const variant of ['short', 'wide', 'jiggle', 'crouch']) {
+  let ok = true, count = 0;
+  for (let i = 0; i < 200; i++) {
+    const room = ROOMS.corner(variant);
+    const eye = { x: room.spawn.x, y: cs2.eyeStand, z: room.spawn.z };
+    for (const spot of room.enemySpots) {
+      count++;
+      const pts = [spot.pos, { ...spot.pos, y: 0.1 }];
+      if (pts.some((p) => lineOfSight(eye, p, room.boxes))) ok = false;
+      if (spot.pos.x < -19 || spot.pos.x > 19 || spot.pos.z < -17 || spot.pos.z > 11) ok = false;
+    }
+  }
+  a(ok && count >= 200, `sala ${variant}: o jogador nasce escondido de todos os inimigos (${count} sorteios) e eles ficam dentro da sala`);
+}
+{
+  // Saindo da quina, o jogador passa a ver o inimigo.
+  const room = ROOMS.corner('short');
+  const spot = room.enemySpots[0];
+  const out = { x: 3, y: cs2.eyeStand, z: room.spawn.z };
+  a(lineOfSight(out, spot.pos, room.boxes), 'sala: saindo da quina para a direita, o inimigo aparece');
 }
 
 console.log('movement: tudo ok');
