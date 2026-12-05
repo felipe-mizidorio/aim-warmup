@@ -103,6 +103,27 @@ try {
     a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
     await page.close();
   }
+  // ---------- Bunny hop ----------
+  {
+    const { page, errors } = await open();
+    await choose(page, 'move', 'bhop');
+    await page.evaluate(() => window.__aim.startSession());
+    await sleep(300);
+    await page.evaluate(() => {
+      const f = window.__aim.mode.finish;
+      Object.assign(window.__aim.player.body.pos, { x: (f.min.x + f.max.x) / 2, z: (f.min.z + f.max.z) / 2 });
+    });
+    await sleep(300);
+    const runs = await page.evaluate(() => window.__aim.mode.runs);
+    a(runs === 1, 'bunny hop: entrar na chegada conta um percurso');
+    const back = await page.evaluate(() => window.__aim.player.body.pos.x);
+    a(back < -15, 'bunny hop: depois da chegada volta para a largada');
+    await page.evaluate(() => window.__aim.endStep());
+    const m = await page.evaluate(() => window.__aim.done[0].metrics);
+    a(['runs', 'bestRunS', 'avgRunS', 'topSpeed'].every((k) => k in m), 'bunny hop: métricas salvas');
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
   console.log('movement.browser: tudo ok');
 } finally {
   await browser.close();

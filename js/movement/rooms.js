@@ -23,6 +23,18 @@ function cornerSpot(variant, eyeStand) {
 }
 
 export const ROOMS = {
+  /** Pista reta de bunny hop ao longo de x (34 m), com obstáculos baixos e faixa de chegada. */
+  bhopCourse() {
+    const z = -12, lane = 6;
+    const boxes = [
+      box(0, z - lane / 2 - 0.25, 38, 0.5, 2),            // muros laterais
+      box(0, z + lane / 2 + 0.25, 38, 0.5, 2),
+      ...[-10, -4, 2, 8].map((x) => box(x, z, 0.6, lane, 0.6)), // obstáculos de 0,6 m (acima do degrau do CS2: precisa pular)
+    ];
+    const finish = box(17.5, z, 3, lane, 0.05);
+    return { boxes, spawn: { x: -17, z, yaw: -Math.PI / 2 }, finish, startX: -16 };
+  },
+
   /** Parede com uma quina à direita; o jogador nasce atrás dela, os inimigos do outro lado. */
   corner(variant = 'short', eyeStand = 1.63) {
     const boxes = [box((-19.5 + CORNER.x) / 2, CORNER.z, CORNER.x + 19.5, 0.6, 3)];
