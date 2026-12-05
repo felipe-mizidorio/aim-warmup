@@ -13,6 +13,7 @@ import { PeekMode } from './modes/movement/peek.js';
 import { WidePeekMode } from './modes/movement/widepeek.js';
 import { JiggleMode } from './modes/movement/jiggle.js';
 import { CrouchPeekMode } from './modes/movement/crouchpeek.js';
+import { BhopMode } from './modes/movement/bhop.js';
 import { FLOOR_Y } from './modes/movement/base.js';
 import { Player } from './movement/player.js';
 import { profileFor } from './movement/profiles.js';
@@ -21,7 +22,7 @@ import { enterFullscreenWithKeyLock, exitFullscreen } from './movement/fullscree
 
 const MODES = {
   flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode,
-  counterstrafe: CounterStrafeMode, peek: PeekMode, jiggle: JiggleMode, widepeek: WidePeekMode, crouchpeek: CrouchPeekMode,
+  counterstrafe: CounterStrafeMode, peek: PeekMode, jiggle: JiggleMode, widepeek: WidePeekMode, crouchpeek: CrouchPeekMode, bhop: BhopMode,
 };
 const ROUND_SECONDS = 60;            // um modo sozinho
 const ROUTINE = ['flick', 'tracking', 'headshot', 'reaction'];
@@ -433,7 +434,8 @@ function frame() {
   } else if (state === 'playing' && mode) {
     timeLeft -= dt;
     if (player) {
-      player.update(dt, inputFromKeys(keys, { crouch: settings.crouchKey }, yaw, performance.now()));
+      ctx.input = inputFromKeys(keys, { crouch: settings.crouchKey }, yaw, performance.now());
+      player.update(dt, ctx.input);
       placeCamera();
       const info = player.shotInfo();
       $('hud-speed').textContent = `${Math.round(info.speed)} ${player.speedUnit}`;
