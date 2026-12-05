@@ -3,6 +3,7 @@ import { createBody, applyMovement, horizontalSpeed, isAccurate } from '../js/mo
 import { box, moveAndCollide, segmentHitsBox, lineOfSight } from '../js/movement/collision.js';
 import { createKeyState, keyDown, keyUp, releaseAll, wheelJump, inputFromKeys } from '../js/movement/input.js';
 import { Player } from '../js/movement/player.js';
+import { createEnemy, updateEnemy, playerHead, playerSawEnemy, enemyHitBoxes } from '../js/movement/enemy.js';
 
 const a = (c, m) => { if (!c) throw new Error('FALHOU: ' + m); console.log('ok', m); };
 const near = (x, y, tol) => Math.abs(x - y) <= tol;
@@ -198,6 +199,47 @@ function world(body, inp, profile, boxes, seconds) {
   for (let i = 0; i < 128; i++) s.update(DT, W);
   const info = s.shotInfo();
   a(near(info.speed, 215, 2) && !info.accurate, `jogador: shotInfo em u/s no CS2 (${info.speed.toFixed(1)})`);
+}
+
+// ---------- Inimigos ----------
+/** Roda o inimigo até `fired` (ou `seconds`), com o jogador visível enquanto `visible(t)`; devolve o tempo em ms ou null. */
+function timeToFire(enemy, body, boxesAt, seconds = 2) {
+  for (let i = 1; i <= Math.round(seconds / DT); i++) {
+    const t = i * DT;
+    if (updateEnemy(enemy, DT, body, cs2, boxesAt(t)) === 'fired') return t * 1000;
+  }
+  return null;
+}
+{
+  const enemyPos = { x: 0, y: 1.6, z: -10 };
+  const standing = createBody(0, 0, 0);
+  const head = playerHead(standing, cs2);
+  const wall = box(0, -5, 6, 0.4, 4);
+
+  const hidden = createEnemy({ pos: enemyPos, aimAt: head });
+  a(timeToFire(hidden, standing, () => [wall]) === null && hidden.state === 'idle', 'inimigo: jogador escondido, nunca atira');
+
+  const t0 = timeToFire(createEnemy({ pos: enemyPos, aimAt: head }), standing, () => []);
+  a(t0 >= 250 && t0 <= 270, `inimigo: jogador na pré-mira leva o tiro em ${t0?.toFixed(0)} ms (250–270)`);
+
+  // Pré-mira 30° para o lado: reação + ajuste fixo + giro de 28,5° a 360°/s.
+  const dx = head.x - enemyPos.x, dz = head.z - enemyPos.z, r = Math.PI / 6;
+  const off = { x: enemyPos.x + dx * Math.cos(r) - dz * Math.sin(r), y: head.y, z: enemyPos.z + dx * Math.sin(r) + dz * Math.cos(r) };
+  const t30 = timeToFire(createEnemy({ pos: enemyPos, aimAt: off }), standing, () => []);
+  a(t30 >= 420 && t30 <= 450, `inimigo: aparecer 30° fora da pré-mira dá mais tempo (${t30?.toFixed(0)} ms, 420–450)`);
+
+  const crouched = createBody(0, 0, 0);
+  crouched.crouch = 1;
+  const tc = timeToFire(createEnemy({ pos: enemyPos, aimAt: head }), crouched, () => []);
+  a(tc - t0 >= 90, `inimigo: agachado abaixo da pré-mira dá mais tempo (${tc?.toFixed(0)} vs ${t0?.toFixed(0)} ms)`);
+
+  const peeker = createEnemy({ pos: enemyPos, aimAt: head });
+  a(timeToFire(peeker, standing, (t) => (t < 0.2 ? [] : [wall])) === null, 'inimigo: sumir aos 200 ms evita o tiro');
+
+  const eye = { x: 0, y: cs2.eyeStand, z: 0 };
+  a(playerSawEnemy(eye, peeker, []) && !playerSawEnemy(eye, peeker, [wall]), 'jogador vê o inimigo só com linha de visão');
+  const hb = enemyHitBoxes(peeker);
+  a(hb.head.min.y > hb.body.max.y - 1e-9 && hb.head.max.y > enemyPos.y, 'hitbox: cabeça em cima do corpo, na altura dos olhos');
 }
 
 console.log('movement: tudo ok');
