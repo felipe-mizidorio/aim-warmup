@@ -174,6 +174,51 @@ try {
     await plain.close();
     await page.close();
   }
+  // ---------- Correções da revisão ----------
+  {
+    // Clique de verdade em Começar (sem modo de teste): tela cheia E mouse travado.
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${PORT}/`);
+    await page.waitForFunction(() => window.__aim);
+    await choose(page, 'move', 'counterstrafe');
+    await page.click('#btn-start');
+    await sleep(600);
+    const st = await page.evaluate(() => ({ fs: Boolean(document.fullscreenElement), pl: Boolean(document.pointerLockElement) }));
+    a(st.pl, `clique em Começar num modo de movimento trava o mouse (tela cheia: ${st.fs})`);
+    // Saiu da tela cheia, pausou e voltou: tela cheia e mouse de novo.
+    await page.evaluate(async () => { document.exitPointerLock(); await document.exitFullscreen().catch(() => {}); });
+    await sleep(400);
+    await page.click('#btn-resume');
+    await sleep(600);
+    const st2 = await page.evaluate(() => ({ fs: Boolean(document.fullscreenElement), pl: Boolean(document.pointerLockElement) }));
+    a(st2.fs && st2.pl, `Continuar volta para tela cheia com o mouse travado (${JSON.stringify(st2)})`);
+    await page.close();
+  }
+  {
+    // Peek: depois do abate, o próximo inimigo só aparece quando você volta para trás da parede.
+    const { page, errors } = await open();
+    await choose(page, 'move', 'peek');
+    await page.evaluate(() => window.__aim.startSession());
+    await sleep(1200);
+    await page.evaluate(() => {
+      Object.assign(window.__aim.player.body.pos, { x: 4, z: -1 });
+      window.__aim.mode.endRound(window.__aim.ctx, false);
+    });
+    await sleep(1500);
+    a(await page.evaluate(() => window.__aim.mode.enemy === null), 'peek: parado no aberto, o próximo inimigo não aparece');
+    await page.evaluate(() => Object.assign(window.__aim.player.body.pos, { x: -1.5, z: 1.5 }));
+    await sleep(1200);
+    a(await page.evaluate(() => window.__aim.mode.enemy !== null), 'peek: de volta atrás da parede, o próximo inimigo aparece');
+    // Counter-strafe: o alvo aparece num momento aleatório, não sempre no mesmo atraso.
+    await page.evaluate(() => window.__aim.endStep());
+    await page.click('#btn-menu');
+    await choose(page, 'move', 'counterstrafe');
+    await page.evaluate(() => window.__aim.startSession());
+    const delays = await page.evaluate(() => Array.from({ length: 30 }, () => window.__aim.mode.randomDelay()));
+    a(Math.max(...delays) - Math.min(...delays) > 0.3, 'counter-strafe: atraso do alvo varia');
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
   console.log('movement.browser: tudo ok');
 } finally {
   await browser.close();

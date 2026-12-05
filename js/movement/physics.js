@@ -34,8 +34,8 @@ export function applyMovement(body, input, profile, dt) {
   const step = dt / profile.crouchTime;
   body.crouch = body.crouch < target ? Math.min(target, body.crouch + step) : Math.max(target, body.crouch - step);
 
-  // Pulo só na borda de apertar e só no chão. No tick do pulo não há atrito (é o que permite o bunny hop).
-  if (input.jump && !body.jumpWasHeld && body.onGround) {
+  // Pulo só na borda de apertar (ou clique da rodinha) e só no chão. No tick do pulo não há atrito (é o que permite o bunny hop).
+  if (body.onGround && ((input.jump && !body.jumpWasHeld) || input.jumpPress)) {
     body.vel.y = profile.jumpSpeed;
     body.onGround = false;
   }

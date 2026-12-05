@@ -10,7 +10,7 @@ import { horizontalSpeed } from '../../movement/physics.js';
 
 const RADIUS = 0.35;
 const DIST = 10;
-const FAST_FOR = 0.3;      // segundos em velocidade alta antes do alvo aparecer
+const FAST_FOR = [0.15, 0.9]; // segundos em velocidade alta antes do alvo aparecer (sorteado: não dá para prever)
 const FAST_FRACTION = 0.9;
 const TIMEOUT = 1.5;
 const COOLDOWN = 0.5;
@@ -27,6 +27,7 @@ export class CounterStrafeMode extends MovementMode {
     );
     this.t = 0;
     this.fastFor = 0;
+    this.fastNeeded = this.randomDelay();
     this.cooldown = COOLDOWN;
     this.stopAt = null;
     this.accurateShots = 0;
@@ -53,7 +54,7 @@ export class CounterStrafeMode extends MovementMode {
     }
     this.cooldown -= dt;
     this.fastFor = speed >= FAST_FRACTION * p.profile.runSpeed ? this.fastFor + dt : 0;
-    if (this.fastFor >= FAST_FOR && this.cooldown <= 0) this.show(ctx);
+    if (this.fastFor >= this.fastNeeded && this.cooldown <= 0) this.show(ctx);
   }
 
   show(ctx) {
@@ -65,13 +66,17 @@ export class CounterStrafeMode extends MovementMode {
     ctx.message('');
   }
 
+  randomDelay() { return FAST_FOR[0] + Math.random() * (FAST_FOR[1] - FAST_FOR[0]); }
+
   hide() {
     this.target.visible = false;
     this.cooldown = COOLDOWN;
     this.fastFor = 0;
+    this.fastNeeded = this.randomDelay();
   }
 
   shoot(raycaster, ctx) {
+    this.unit = ctx.player;
     const info = this.moveShot(ctx);
     if (!this.target.visible) return false; // tiro sem alvo: só mostra a velocidade
     this.shots++;
@@ -92,7 +97,7 @@ export class CounterStrafeMode extends MovementMode {
       'Tiros parados': pct(this.accuratePct),
       Acertos: this.hits,
       'Parada até o tiro': ms(avg(this.stopToShot)),
-      'Velocidade média no tiro': this.shotSpeeds.length ? Math.round(avg(this.shotSpeeds)).toString() : '–',
+      'Velocidade média no tiro': this.shotSpeeds.length && this.unit ? this.unit.formatSpeed(avg(this.shotSpeeds)) : '–',
       'Tiros andando': this.movingShots,
       'Alvos perdidos': this.timeouts,
     };

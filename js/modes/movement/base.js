@@ -17,6 +17,8 @@ const BOX_MATERIAL = new THREE.MeshStandardMaterial({ color: 0x6b7480, roughness
 const EDGE_MATERIAL = new THREE.LineBasicMaterial({ color: 0x2a3038 });
 
 export class MovementMode extends Mode {
+  static usesMovement = true;
+
   constructor() {
     super();
     this.usesMovement = true;
@@ -53,7 +55,7 @@ export class MovementMode extends Mode {
     this.shotSpeeds.push(info.speed);
     if (!info.accurate) {
       this.movingShots++;
-      ctx.flash(`Atirou andando (${Math.round(info.speed)} ${ctx.player.speedUnit})`, 'bad');
+      ctx.flash(`Atirou andando (${ctx.player.formatSpeed(info.speed)})`, 'bad');
     }
     return info;
   }

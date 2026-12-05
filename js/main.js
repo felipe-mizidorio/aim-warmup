@@ -229,6 +229,7 @@ let player = null;
 // Atalhos do navegador que atrapalham (Ctrl+S salvar, Ctrl+D favoritos...). Ctrl+W só a trava de teclado segura.
 const BLOCK = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'Space']);
 const playingMovement = () => player && (state === 'playing' || state === 'interlude');
+const isMovementKey = (key) => Boolean(MODES[key].usesMovement);
 
 document.addEventListener('keydown', (e) => {
   if (!playingMovement()) return;
@@ -241,7 +242,7 @@ window.addEventListener('blur', () => releaseAll(keys));
 canvas.addEventListener('wheel', (e) => {
   if (!playingMovement()) return;
   e.preventDefault();
-  wheelJump(keys, performance.now());
+  wheelJump(keys);
 }, { passive: false });
 
 // ---------- Fluxo do jogo ----------
@@ -286,7 +287,13 @@ function buildQueue(choice) {
   return [{ key: choice, seconds: ROUND_SECONDS }];
 }
 
-function startSession() {
+/** Tela cheia + trava de teclado, e só depois trava o mouse (fazer os dois juntos gasta o clique e o mouse não trava). */
+async function enterMovementScreen() {
+  const { keyLock } = await enterFullscreenWithKeyLock();
+  $('key-warning').classList.toggle('hidden', keyLock || settings.crouchKey !== 'ControlLeft');
+}
+
+async function startSession() {
   readSettings();
   camera.fov = GAMES[settings.game].verticalFov;
   camera.updateProjectionMatrix();
@@ -296,14 +303,10 @@ function startSession() {
   yaw = 0; pitch = THREE.MathUtils.degToRad(2);
   show(null);
   $('key-warning').classList.add('hidden');
-  if (queue.some((step) => new MODES[step.key]().usesMovement)) {
-    // Tela cheia + trava de teclado para Ctrl+W (agachar + andar) não fechar a aba.
-    enterFullscreenWithKeyLock().then(({ keyLock }) => {
-      $('key-warning').classList.toggle('hidden', keyLock || settings.crouchKey !== 'ControlLeft');
-    });
-  }
-  lockPointer();
   nextStep();
+  // Tela cheia + trava de teclado para Ctrl+W (agachar + andar) não fechar a aba.
+  if (queue.some((step) => isMovementKey(step.key)) || player) await enterMovementScreen();
+  lockPointer();
 }
 
 function nextStep() {
@@ -339,7 +342,7 @@ function setupPlayer() {
 
 function placeCamera() {
   if (!player) { camera.position.set(0, 0, 0); return; }
-  const eye = player.eyePosition;
+  const eye = player.renderEye;
   camera.position.set(eye.x, eye.y + FLOOR_Y, eye.z);
 }
 
@@ -356,7 +359,12 @@ function endStep() {
 }
 
 function pause() { pausedFrom = state; state = 'paused'; show('pause'); }
-function resume() { state = pausedFrom; show(null); lockPointer(); }
+async function resume() {
+  state = pausedFrom;
+  show(null);
+  if (player) await enterMovementScreen(); // saiu da tela cheia: volta (a trava de teclado só vale nela)
+  lockPointer();
+}
 
 function finish() {
   state = 'results';
@@ -450,14 +458,14 @@ function frame() {
   } else if (state === 'playing' && mode) {
     timeLeft -= dt;
     if (player) {
-      ctx.input = inputFromKeys(keys, { crouch: settings.crouchKey }, yaw, performance.now());
+      ctx.input = inputFromKeys(keys, { crouch: settings.crouchKey }, yaw);
       player.update(dt, ctx.input);
       placeCamera();
       const info = player.shotInfo();
-      $('hud-speed').textContent = `${Math.round(info.speed)} ${player.speedUnit}`;
+      $('hud-speed').textContent = player.formatSpeed(info.speed);
       $('hud-speed').classList.toggle('accurate', info.accurate);
     }
-    mode.update(dt, ctx);
+    mode.update(Math.min(dt, 0.25), ctx); // mesmo limite da física
     $('hud-time').textContent = Math.max(0, Math.ceil(timeLeft));
     $('hud-score').textContent = mode.score;
     $('hud-acc').textContent = mode.accuracy == null ? '–' : `${Math.round(mode.accuracy * 100)}%`;

@@ -49,8 +49,8 @@ export class JiggleMode extends PeekMode {
     if (safe) { this.safePeeks++; this.safeWithThisEnemy++; }
   }
 
-  newEnemy() {
-    super.newEnemy();
+  newEnemy(spot) {
+    super.newEnemy(spot);
     this.safeWithThisEnemy = 0;
   }
 
