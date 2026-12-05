@@ -42,6 +42,26 @@ Cada modo sozinho dura 60 s.
 - [x] **Reação:** espere o alvo aparecer perto da mira e atire; atirar antes conta como "cedo demais".
 - [x] **Aquecimento completo:** os 4 modos em sequência, 75 s cada (~5 min), com contagem de 3 s entre eles.
 
+## Movimentação
+
+No menu, em **Modo**, abra a aba **Movimentação**. O movimento imita o jogo escolhido em Sensibilidade (CS2 ou Valorant): velocidade, freio, pulo e quando o tiro fica preciso.
+
+- **Counter-strafe:** corra de um lado para o outro; com você em velocidade alta, um alvo aparece. Pare e atire. Tiro andando não acerta, e o jogo mostra sua velocidade na hora do tiro.
+- **Peek e atire:** saia da quina, pare, mate o inimigo e volte.
+- **Jiggle peek:** um inimigo de longe segura a quina. Mostre-se só o bastante para vê-lo e volte antes do tiro.
+- **Wide peek:** o inimigo está perto, com a mira colada na quina. Saia largo, pare e mate.
+- **Crouch peek:** a mira do inimigo está na altura de quem está em pé. Saia agachado; o abate só vale agachado.
+- **Bunny hop:** percurso com pulos, contra o relógio. No CS2, segurar W no ar atrapalha (o jogo avisa); no Valorant, não.
+- **Aquecimento de movimento:** os 6 em sequência, 75 s cada (~7,5 min). No fim, o jogo mostra a técnica que ficou mais abaixo da sua média.
+
+Os inimigos reagem em 250 ms e depois giram a mira até você. Quanto mais longe da mira deles você aparece (ou mais abaixo, agachado), mais tempo você tem.
+
+**Teclas:** WASD anda, Shift anda devagar, Ctrl agacha (dá para trocar para C no menu), Espaço ou rodinha do mouse pula.
+
+**Ctrl+W:** no navegador, Ctrl+W fecha a aba. Nos modos de movimento o jogo entra em tela cheia e trava o teclado (Chrome e Edge) para isso não acontecer. Se o navegador não deixar, aparece um aviso: use C para agachar.
+
+**Calibrar a sensação:** abra o jogo com `?ajuste` no fim do endereço (ex.: `http://localhost:8000/?ajuste`). Aparece um painel com os valores do movimento (no CS2, em unidades do jogo). As mudanças valem na hora; "Copiar valores" copia tudo para mandar de volta.
+
 ## Mira
 
 No menu, abra **Mira** e cole o código de compartilhamento da sua mira:
@@ -68,6 +88,12 @@ As métricas não dependem da duração (60 s sozinho, 75 s no aquecimento), par
 | Tracking | % do tempo com a mira no alvo |
 | Headshot | Headshots por minuto |
 | Reação | Tempo de reação médio (menor é melhor) |
+| Counter-strafe | % de tiros parados |
+| Peek e atire, Wide peek, Crouch peek | Abates limpos (sem levar tiro) por minuto |
+| Jiggle peek | % de peeks seguros |
+| Bunny hop | Melhor percurso (menor é melhor) |
+
+Os modos de movimento têm recordes e médias separados por jogo, porque a física do CS2 e a do Valorant são diferentes. O Progresso mostra os do jogo escolhido no menu.
 
 O histórico é de cada navegador: Chrome e Edge, ou dois computadores, têm históricos separados.
 
@@ -77,6 +103,8 @@ O histórico é de cada navegador: Chrome e Edge, ou dois computadores, têm his
 node tests/sensitivity.test.mjs
 node tests/stats.test.mjs
 node tests/crosshair.test.mjs
+node tests/movement.test.mjs
+node tests/movement.browser.mjs   # abre o jogo num Chromium sem janela (precisa do Playwright)
 ```
 
 ## Estrutura
@@ -87,5 +115,6 @@ node tests/crosshair.test.mjs
 - `js/stats.js`: histórico salvo no navegador, recordes e médias
 - `js/progress.js`: tela de Progresso e gráfico
 - `js/crosshair/`: leitura dos códigos de mira (`valorant.js`, `cs2.js`), cálculo em pixels (`index.js`) e desenho (`draw.js`)
-- `js/modes/`: um arquivo por modo de treino (`base.js` tem a interface comum)
+- `js/modes/`: um arquivo por modo de treino (`base.js` tem a interface comum); `js/modes/movement/` tem os de movimentação
+- `js/movement/`: física (`physics.js`) com um perfil por jogo (`profiles.js`), colisão (`collision.js`), teclado (`input.js`), jogador (`player.js`), inimigos (`enemy.js`), salas (`rooms.js`), tela cheia (`fullscreen.js`) e painel de ajuste (`tuning.js`)
 - `vendor/`: Three.js r170 (licença MIT em `vendor/THREE-LICENSE`) e csgo-sharecode 7.0.1 (licença MIT em `vendor/csgo-sharecode/LICENSE`)

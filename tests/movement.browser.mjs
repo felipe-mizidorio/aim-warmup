@@ -18,12 +18,12 @@ await sleep(800);
 const browser = await chromium.launch();
 
 /** Abre o jogo, escolhe a aba e o modo, e começa. */
-async function open(initScript) {
+async function open(initScript, query = '') {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   if (initScript) await page.addInitScript(initScript);
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/${query}`);
   await page.waitForFunction(() => window.__aim);
   await page.evaluate(() => window.__aim.enableTestMode());
   return { page, errors };
@@ -151,6 +151,27 @@ try {
     const count = await page.textContent('#progress-count');
     a(count === '2', `Progresso de movimento conta só sessões do CS2 (${count})`);
     a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    await page.close();
+  }
+  // ---------- Painel de ajuste (?ajuste) ----------
+  {
+    const { page, errors } = await open(null, '?ajuste');
+    await page.selectOption('#cfg-game', 'cs2');
+    const run = await page.inputValue('#tuning input[data-key=runSpeed]');
+    a(Math.round(Number(run)) === 215, `painel de ajuste: mostra a corrida do CS2 em u/s (${run})`);
+    await page.fill('#tuning input[data-key=runSpeed]', '250');
+    await choose(page, 'move', 'counterstrafe');
+    await page.evaluate(() => window.__aim.startSession());
+    await page.evaluate(() => window.__aim.pressKey('KeyD'));
+    await sleep(1200);
+    const speed = await page.evaluate(() => window.__aim.player.shotInfo().speed);
+    a(speed > 240, `painel de ajuste: mudar a corrida muda o jogo na hora (${speed.toFixed(0)} u/s)`);
+    a(errors.length === 0, `sem erros na página (${errors.join(' | ')})`);
+    const plain = await browser.newPage();
+    await plain.goto(`http://localhost:${PORT}/`);
+    await plain.waitForFunction(() => window.__aim);
+    a(await plain.$('#tuning') === null, 'sem ?ajuste o painel não aparece');
+    await plain.close();
     await page.close();
   }
   console.log('movement.browser: tudo ok');
