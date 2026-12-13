@@ -162,13 +162,13 @@ export class Sound {
     this.milestone(streak);
   }
 
-  /** Marco do combo (10, 20, 30… acertos seguidos): acorde maior curto, em arpejo rápido. */
+  /** Marco do combo (10, 20, 30… acertos seguidos): acorde de Lá maior (o tom do combo), em arpejo rápido. */
   milestone(streak) {
     if (streak <= 0 || streak % COMBO_MILESTONE !== 0) return;
     this.played.push('milestone');
     if (!this.ctx) return;
     [1, 1.26, 1.5, 2].forEach((k, i) =>
-      this.tone({ freq: 523.25 * k, type: 'triangle', gain: 0.12, decay: 0.3, at: 0.06 + i * 0.035 }));
+      this.tone({ freq: 440 * k, type: 'triangle', gain: 0.12, decay: 0.3, at: 0.06 + i * 0.035 }));
   }
 
   /** Tiro no corpo (modo Headshot): baque abafado, não conta como acerto. */
