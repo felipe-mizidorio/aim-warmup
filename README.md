@@ -61,7 +61,7 @@ A escala usa a altura da janela, a mesma referência do FOV vertical, então a m
 Todos os sons são gerados na hora pelo navegador (Web Audio API), sem arquivos de áudio:
 
 - **Tiro** a cada clique (no Tracking o clique não faz som, porque não conta).
-- **Acerto:** um "tick" agudo. A cada acerto seguido o tom sobe um semitom (combo), até uma oitava; um erro zera o combo.
+- **Acerto:** um "tick" agudo. A cada acerto seguido o tom sobe por uma escala musical (combo); no topo, as notas mais altas se alternam para não ficar repetitivo, e a cada 10 acertos seguidos toca um acorde. Um erro zera o combo.
 - **Headshot:** um "dong" de sino, mais grave e mais longo que o acerto comum. Tiro no corpo faz um baque abafado.
 - **Erro:** som grave e discreto. Atirar cedo demais no modo Reação faz um zumbido.
 - **Contagem regressiva:** bipes nos últimos 3 segundos de cada etapa e entre as etapas do aquecimento, e um bipe agudo no começo.

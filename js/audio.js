@@ -16,13 +16,22 @@ export function normalizeSound(saved) {
   return s;
 }
 
-export const COMBO_MAX_STEPS = 12;
+// Combo: o tom sobe pelas notas de uma escala pentatônica (soa como melodia,
+// não como uma sirene). Depois do topo, alterna entre as notas mais altas sem
+// repetir a anterior, e a cada COMBO_MILESTONE acertos seguidos toca um acorde.
+export const COMBO_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19]; // semitons acima do tom base
+export const COMBO_TOP = [12, 14, 16, 19];
+export const COMBO_MILESTONE = 10;
 
-/** Fator de frequência do combo: sobe um semitom por acerto seguido, até uma oitava. */
-export function comboFactor(streak) {
-  const steps = Math.min(Math.max(0, streak - 1), COMBO_MAX_STEPS);
-  return 2 ** (steps / 12);
+/** Semitons do acerto número `streak` do combo. `prev` evita repetir a mesma nota no topo. */
+export function comboSemitones(streak, prev = null, rnd = Math.random) {
+  const i = Math.max(0, streak - 1);
+  if (i < COMBO_SCALE.length) return COMBO_SCALE[i];
+  const options = COMBO_TOP.filter((n) => n !== prev);
+  return options[Math.floor(rnd() * options.length) % options.length];
 }
+
+export const semitoneFactor = (n) => 2 ** (n / 12);
 
 /** Ganho real a partir do volume do controle (curva quadrática, mais natural ao ouvido). */
 export const gainFor = (volume) => volume * volume;
@@ -33,6 +42,7 @@ export class Sound {
     this.ctx = null;
     this.master = null;
     this.noise = null;
+    this.lastCombo = null; // última nota do combo (para não repetir no topo)
     this.played = []; // nomes dos últimos sons (usado nos testes automatizados)
   }
 
@@ -122,25 +132,43 @@ export class Sound {
     this.tone({ freq: 140, endFreq: 60, type: 'sine', gain: 0.25, decay: 0.07 });
   }
 
-  /** Acerto: "tick" agudo. O tom sobe um semitom a cada acerto seguido (combo). */
+  /** Fator de frequência do acerto atual do combo. */
+  comboFactor(streak) {
+    const n = comboSemitones(streak, this.lastCombo);
+    this.lastCombo = n;
+    return semitoneFactor(n);
+  }
+
+  /** Acerto: "tick" agudo. O tom sobe pela escala a cada acerto seguido (combo). */
   hit(streak = 1) {
     if (!this.canPlay('hit', 'hit')) return;
-    const f = 1100 * comboFactor(streak);
+    const f = 880 * this.comboFactor(streak);
     this.tone({ freq: f, type: 'triangle', gain: 0.32, decay: 0.07 });
-    this.tone({ freq: f * 2, type: 'sine', gain: 0.08, decay: 0.04 });
+    this.tone({ freq: f * 2, type: 'sine', gain: 0.06, decay: 0.04 });
+    this.milestone(streak);
   }
 
   /**
    * Headshot: "dong" de sino, mais grave e mais longo que o tick do acerto,
    * para ser diferente sem ferir o ouvido. Só ondas suaves (seno e triângulo)
-   * e nada acima de ~2,6 kHz, mesmo no combo máximo.
+   * e nada acima de ~4 kHz, mesmo no combo máximo.
    */
   headshot(streak = 1) {
     if (!this.canPlay('headshot', 'hit')) return;
-    const f = 660 * comboFactor(streak);
+    const f = 660 * this.comboFactor(streak);
     this.tone({ freq: f, type: 'triangle', gain: 0.26, attack: 0.004, decay: 0.22 });
     this.tone({ freq: f * 1.5, type: 'sine', gain: 0.1, attack: 0.004, decay: 0.26 });
     this.tone({ freq: f * 2, type: 'sine', gain: 0.04, decay: 0.12 });
+    this.milestone(streak);
+  }
+
+  /** Marco do combo (10, 20, 30… acertos seguidos): acorde maior curto, em arpejo rápido. */
+  milestone(streak) {
+    if (streak <= 0 || streak % COMBO_MILESTONE !== 0) return;
+    this.played.push('milestone');
+    if (!this.ctx) return;
+    [1, 1.26, 1.5, 2].forEach((k, i) =>
+      this.tone({ freq: 523.25 * k, type: 'triangle', gain: 0.12, decay: 0.3, at: 0.06 + i * 0.035 }));
   }
 
   /** Tiro no corpo (modo Headshot): baque abafado, não conta como acerto. */
