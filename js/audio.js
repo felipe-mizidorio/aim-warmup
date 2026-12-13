@@ -130,13 +130,17 @@ export class Sound {
     this.tone({ freq: f * 2, type: 'sine', gain: 0.08, decay: 0.04 });
   }
 
-  /** Headshot: "ding" metálico, mais alto e mais longo que o acerto comum. */
+  /**
+   * Headshot: "dong" de sino, mais grave e mais longo que o tick do acerto,
+   * para ser diferente sem ferir o ouvido. Só ondas suaves (seno e triângulo)
+   * e nada acima de ~2,6 kHz, mesmo no combo máximo.
+   */
   headshot(streak = 1) {
     if (!this.canPlay('headshot', 'hit')) return;
-    const f = 1500 * comboFactor(streak);
-    this.tone({ freq: f, type: 'square', gain: 0.1, decay: 0.12 });
-    this.tone({ freq: f * 1.5, type: 'sine', gain: 0.22, decay: 0.22 });
-    this.tone({ freq: f * 2.76, type: 'sine', gain: 0.08, decay: 0.16 }); // parcial "de sino"
+    const f = 660 * comboFactor(streak);
+    this.tone({ freq: f, type: 'triangle', gain: 0.26, attack: 0.004, decay: 0.22 });
+    this.tone({ freq: f * 1.5, type: 'sine', gain: 0.1, attack: 0.004, decay: 0.26 });
+    this.tone({ freq: f * 2, type: 'sine', gain: 0.04, decay: 0.12 });
   }
 
   /** Tiro no corpo (modo Headshot): baque abafado, não conta como acerto. */
