@@ -8,6 +8,7 @@ import { loadHistory, saveSession, compareStep, MODE_METRICS } from './stats.js'
 import { initProgress, openProgress } from './progress.js';
 import { parseCrosshairCode } from './crosshair/index.js';
 import { drawCrosshair, defaultSpec } from './crosshair/draw.js';
+import { Sound } from './audio.js';
 
 const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
 const ROUND_SECONDS = 60;            // um modo sozinho
@@ -118,6 +119,47 @@ $('xhair-box').addEventListener('toggle', renderCrosshairs); // a prévia só te
 $('btn-xhair-reset').addEventListener('click', () => { $('cfg-xhair').value = ''; applyCrosshairCode(); });
 describeCrosshair();
 
+// ---------- Som ----------
+const sound = new Sound(settings.sound);
+settings.sound = sound.settings;
+
+function saveSound(changes) {
+  sound.set(changes);
+  settings.sound = sound.settings;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  describeSound();
+}
+
+function describeSound() {
+  const s = sound.settings;
+  $('cfg-volume').value = Math.round(s.volume * 100);
+  $('cfg-volume-txt').textContent = `${Math.round(s.volume * 100)}%`;
+  $('cfg-mute').checked = s.muted;
+  $('cfg-snd-shot').checked = s.shot;
+  $('cfg-snd-hit').checked = s.hit;
+  $('sound-summary').textContent = s.muted || s.volume === 0 ? 'desligado' : `${Math.round(s.volume * 100)}%`;
+  $('sound-box').classList.toggle('muted', s.muted);
+}
+
+$('cfg-volume').addEventListener('input', () => saveSound({ volume: $('cfg-volume').value / 100 }));
+$('cfg-mute').addEventListener('change', () => saveSound({ muted: $('cfg-mute').checked }));
+$('cfg-snd-shot').addEventListener('change', () => saveSound({ shot: $('cfg-snd-shot').checked }));
+$('cfg-snd-hit').addEventListener('change', () => saveSound({ hit: $('cfg-snd-hit').checked }));
+$('btn-sound-test').addEventListener('click', () => {
+  sound.unlock();
+  // Amostra: tiro + acertos subindo (combo), um headshot e um erro.
+  const demo = [() => { sound.shot(); sound.hit(1); }, () => { sound.shot(); sound.hit(2); }, () => { sound.shot(); sound.hit(3); },
+    () => { sound.shot(); sound.headshot(4); }, () => { sound.shot(); sound.miss(); }];
+  demo.forEach((play, i) => setTimeout(play, i * 220));
+});
+// M liga e desliga o som, inclusive durante o jogo.
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
+  saveSound({ muted: !sound.settings.muted });
+});
+describeSound();
+
 // ---------- Cena 3D ----------
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -196,6 +238,8 @@ let interludeLeft = 0;
 let pausedFrom = 'playing';
 let currentStep = null;
 let sessionKind = 'flick';
+let streak = 0;        // acertos seguidos (o tom do acerto sobe a cada um)
+let lastBeep = 0;      // último número da contagem que já tocou bipe
 const raycaster = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
 
@@ -223,6 +267,7 @@ function startSession() {
   sessionKind = document.querySelector('input[name=mode]:checked').value;
   queue = buildQueue(sessionKind);
   done = [];
+  sound.unlock(); // o navegador só libera o áudio dentro de um clique
   yaw = 0; pitch = THREE.MathUtils.degToRad(2);
   show(null);
   lockPointer();
@@ -240,6 +285,7 @@ function nextStep() {
     // Na rotina: pausa curta com contagem antes da próxima etapa.
     state = 'interlude';
     interludeLeft = INTERLUDE_SECONDS;
+    lastBeep = 0;
   } else {
     beginStep();
   }
@@ -249,6 +295,9 @@ function beginStep() {
   ctx.message('');
   mode.start(scene, ctx);
   state = 'playing';
+  streak = 0;
+  lastBeep = 0;
+  sound.beep(true);
 }
 
 function endStep() {
@@ -262,6 +311,7 @@ function resume() { state = pausedFrom; show(null); lockPointer(); }
 
 function finish() {
   state = 'results';
+  sound.end();
   if (mode) { mode.dispose(scene); mode = null; }
   if (document.pointerLockElement) document.exitPointerLock();
   // Compara com o histórico anterior e só depois salva esta sessão.
@@ -316,7 +366,30 @@ function toMenu() {
 
 function shoot() {
   if (state !== 'playing' || !mode) return false;
-  return mode.shoot(ctx.aimRay(), ctx);
+  mode.lastShot = null;
+  const hit = mode.shoot(ctx.aimRay(), ctx);
+  playShotSound(mode.lastShot || (hit ? 'hit' : 'miss'));
+  return hit;
+}
+
+function playShotSound(kind) {
+  if (kind === 'none') return; // Tracking: clicar não faz nada
+  sound.shot();
+  if (kind === 'hit' || kind === 'head') {
+    streak++;
+    if (kind === 'head') sound.headshot(streak); else sound.hit(streak);
+    return;
+  }
+  streak = 0;
+  if (kind === 'body') sound.body();
+  else if (kind === 'early') sound.early();
+  else sound.miss();
+}
+
+/** Bipe uma vez por número da contagem (3, 2, 1). */
+function countdownBeep(secondsLeft) {
+  const n = Math.ceil(secondsLeft);
+  if (n >= 1 && n <= 3 && n !== lastBeep) { lastBeep = n; sound.beep(); }
 }
 
 canvas.addEventListener('mousedown', (e) => { if (e.button === 0) shoot(); });
@@ -338,11 +411,13 @@ function frame() {
   if (state === 'interlude') {
     interludeLeft -= dt;
     ctx.message(`Próximo: ${mode.name} em ${Math.max(1, Math.ceil(interludeLeft))}`);
+    countdownBeep(interludeLeft);
     if (interludeLeft <= 0) beginStep();
   } else if (state === 'playing' && mode) {
     timeLeft -= dt;
     mode.update(dt, ctx);
     $('hud-time').textContent = Math.max(0, Math.ceil(timeLeft));
+    if (timeLeft > 0) countdownBeep(timeLeft); // últimos 3 segundos da etapa
     $('hud-score').textContent = mode.score;
     $('hud-acc').textContent = mode.accuracy == null ? '–' : `${Math.round(mode.accuracy * 100)}%`;
     if (timeLeft <= 0) endStep();
@@ -357,7 +432,8 @@ frame();
 window.__aim = {
   get state() { return state; },
   get mode() { return mode; },
-  camera, ctx, startSession, shoot, endStep, showProgress,
+  camera, ctx, startSession, shoot, endStep, showProgress, sound,
+  get streak() { return streak; },
   skipInterlude() { if (state === 'interlude') interludeLeft = 0; },
   enableTestMode() { testMode = true; },
   aimAt(v) {

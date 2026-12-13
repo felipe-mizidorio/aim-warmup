@@ -58,7 +58,7 @@ export class TrackingMode extends Mode {
     if (on) this.onTime += dt;
   }
 
-  shoot() { return false; } // tracking não depende de clique
+  shoot() { this.lastShot = 'none'; return false; } // tracking não depende de clique (e não faz som)
 
   get score() { return Math.round(this.onTime * 100); }
   get accuracy() { return this.totalTime ? this.onTime / this.totalTime : null; }

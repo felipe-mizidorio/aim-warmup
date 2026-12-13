@@ -56,6 +56,19 @@ O tamanho segue cada jogo:
 
 A escala usa a altura da janela, a mesma referência do FOV vertical, então a mira fica na mesma proporção dos alvos que no jogo. A mira aparece sempre "parada": o jogo não tem recuo, então não há abertura ao andar ou atirar. Os estilos círculo e quadrado do CS2 são aproximados.
 
+## Som
+
+Todos os sons são gerados na hora pelo navegador (Web Audio API), sem arquivos de áudio:
+
+- **Tiro** a cada clique (no Tracking o clique não faz som, porque não conta).
+- **Acerto:** um "tick" agudo. A cada acerto seguido o tom sobe um semitom (combo), até uma oitava; um erro zera o combo.
+- **Headshot:** um "ding" metálico, diferente do acerto comum. Tiro no corpo faz um baque abafado.
+- **Erro:** som grave e discreto. Atirar cedo demais no modo Reação faz um zumbido.
+- **Contagem regressiva:** bipes nos últimos 3 segundos de cada etapa e entre as etapas do aquecimento, e um bipe agudo no começo.
+- **Fim da partida:** arpejo curto.
+
+No menu, em **Som**, dá para mudar o volume, tirar o som e ligar ou desligar separadamente o som do tiro e os de acerto e erro. A tecla <kbd>M</kbd> liga e desliga o som a qualquer momento, inclusive jogando.
+
 ## Progresso
 
 Cada sessão terminada fica salva no próprio navegador (`localStorage`); nada é enviado para fora. No fim de cada modo o jogo mostra se você bateu seu recorde ou como foi em relação à média das últimas 5 vezes. A tela **Ver progresso** tem, por modo, um gráfico da evolução, o melhor resultado, a média recente e as últimas 10 sessões.
@@ -77,6 +90,7 @@ O histórico é de cada navegador: Chrome e Edge, ou dois computadores, têm his
 node tests/sensitivity.test.mjs
 node tests/stats.test.mjs
 node tests/crosshair.test.mjs
+node tests/audio.test.mjs
 ```
 
 ## Estrutura
@@ -86,6 +100,7 @@ node tests/crosshair.test.mjs
 - `js/sensitivity.js`: conversão de sensibilidade
 - `js/stats.js`: histórico salvo no navegador, recordes e médias
 - `js/progress.js`: tela de Progresso e gráfico
+- `js/audio.js`: sons sintetizados e controle de volume
 - `js/crosshair/`: leitura dos códigos de mira (`valorant.js`, `cs2.js`), cálculo em pixels (`index.js`) e desenho (`draw.js`)
 - `js/modes/`: um arquivo por modo de treino (`base.js` tem a interface comum)
 - `vendor/`: Three.js r170 (licença MIT em `vendor/THREE-LICENSE`) e csgo-sharecode 7.0.1 (licença MIT em `vendor/csgo-sharecode/LICENSE`)
