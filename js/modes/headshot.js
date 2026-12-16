@@ -72,8 +72,9 @@ export class HeadshotMode extends Mode {
     if (!this.dummy || this.respawnIn > 0) return false;
     const hit = raycaster.intersectObjects(this.parts, false)[0];
     if (!hit) return false;
-    if (hit.object.userData.part === 'body') { this.bodyShots++; return false; }
+    if (hit.object.userData.part === 'body') { this.bodyShots++; this.lastShot = 'body'; return false; }
     this.hits++;
+    this.lastShot = 'head';
     this.killTimes.push(performance.now() - this.spawnedAt);
     this.group.remove(this.dummy);
     this.dummy = null;

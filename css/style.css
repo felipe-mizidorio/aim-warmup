@@ -69,3 +69,9 @@ details.box { border: 1px solid #30363d; border-radius: 8px; margin: 0 0 14px; p
 details.box summary { cursor: pointer; color: #8b949e; }
 details.box summary b { color: #e6edf3; font-weight: 600; }
 details.box[open] summary { margin-bottom: 6px; }
+
+/* Som */
+input[type=range] { display: block; width: 100%; margin-top: 6px; accent-color: #238636; }
+label.check { display: flex; gap: 8px; align-items: baseline; }
+.vol-txt { float: right; font-variant-numeric: tabular-nums; }
+#sound-box.muted summary b { color: #8b949e; }
