@@ -9,6 +9,7 @@ import { initProgress, openProgress } from './progress.js';
 import { parseCrosshairCode } from './crosshair/index.js';
 import { drawCrosshair, defaultSpec } from './crosshair/draw.js';
 import { Sound } from './audio.js';
+import { LEVELS, levelKey, levelParams } from './difficulty.js';
 
 const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
 const ROUND_SECONDS = 60;            // um modo sozinho
@@ -21,6 +22,7 @@ const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = 'aim-warmup:settings';
 const settings = Object.assign({ game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
   JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+settings.level = levelKey(settings.level);
 
 function readSettings() {
   settings.game = $('cfg-game').value;
@@ -41,6 +43,20 @@ $('cfg-game').addEventListener('change', () => {
 });
 ['cfg-sens', 'cfg-dpi'].forEach((id) => $(id).addEventListener('input', readSettings));
 readSettings();
+
+// ---------- Nível de dificuldade ----------
+function describeLevel() {
+  $('level-info').textContent = LEVELS[settings.level].summary;
+}
+document.querySelectorAll('input[name=level]').forEach((input) => {
+  input.checked = input.value === settings.level;
+  input.addEventListener('change', () => {
+    settings.level = levelKey(input.value);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    describeLevel();
+  });
+});
+describeLevel();
 
 // ---------- Mira (código do CS2 ou do Valorant) ----------
 // A mira é desenhada num canvas 2D por cima do jogo. A escala usa a altura da
@@ -278,9 +294,9 @@ function nextStep() {
   if (mode) { mode.dispose(scene); mode = null; }
   const step = queue.shift();
   currentStep = step;
-  mode = new MODES[step.key]();
+  mode = new MODES[step.key](levelParams(settings.level, step.key));
   timeLeft = step.seconds;
-  $('hud-mode').textContent = mode.name;
+  $('hud-mode').textContent = `${mode.name} · ${LEVELS[settings.level].label}`;
   if (done.length) {
     // Na rotina: pausa curta com contagem antes da próxima etapa.
     state = 'interlude';
@@ -316,11 +332,12 @@ function finish() {
   if (document.pointerLockElement) document.exitPointerLock();
   // Compara com o histórico anterior e só depois salva esta sessão.
   const previous = loadHistory();
-  const comparisons = done.map((step) => compareStep(previous, step));
+  const comparisons = done.map((step) => compareStep(previous, step, settings.level));
   saveSession({
     date: new Date().toISOString(),
     game: settings.game,
     sens: settings.sens,
+    level: settings.level,
     kind: sessionKind,
     steps: done.map(({ key, name, seconds, metrics }) => ({ key, name, seconds, metrics })),
   });
@@ -335,7 +352,8 @@ function finish() {
       dl.insertAdjacentHTML('beforeend', `<dt>${k}</dt><dd>${v}</dd>`);
     }
   });
-  $('results-title').textContent = done.length > 1 ? 'Aquecimento concluído' : `Resultado: ${done[0].name}`;
+  const level = LEVELS[settings.level].label;
+  $('results-title').textContent = done.length > 1 ? `Aquecimento concluído (${level})` : `Resultado: ${done[0].name} (${level})`;
   show('results');
 }
 
@@ -343,7 +361,7 @@ function compareBadge(key, c) {
   if (!c) return '';
   const m = MODE_METRICS[key];
   const value = `${m.format(c.value)}${m.unit}`;
-  if (c.first) return `<dt class="badge">${m.label}: ${value}</dt><dd class="badge">primeira vez</dd>`;
+  if (c.first) return `<dt class="badge">${m.label}: ${value}</dt><dd class="badge">primeira vez neste nível</dd>`;
   if (c.isRecord) return `<dt class="badge record">🏆 Novo recorde: ${m.label}</dt><dd class="badge record">${value}</dd>`;
   if (c.vsAvg == null) return '';
   const pctTxt = `${c.vsAvg >= 0 ? '+' : '−'}${Math.abs(c.vsAvg * 100).toFixed(0)}%`;
@@ -354,7 +372,7 @@ function compareBadge(key, c) {
 function showProgress() {
   state = 'progress';
   show('progress');
-  openProgress();
+  openProgress(settings.level);
 }
 
 function toMenu() {
@@ -434,6 +452,7 @@ window.__aim = {
   get mode() { return mode; },
   camera, ctx, startSession, shoot, endStep, showProgress, sound,
   get streak() { return streak; },
+  get level() { return settings.level; },
   skipInterlude() { if (state === 'interlude') interludeLeft = 0; },
   enableTestMode() { testMode = true; },
   aimAt(v) {

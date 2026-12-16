@@ -42,6 +42,23 @@ Cada modo sozinho dura 60 s.
 - [x] **Reação:** espere o alvo aparecer perto da mira e atire; atirar antes conta como "cedo demais".
 - [x] **Aquecimento completo:** os 4 modos em sequência, 75 s cada (~5 min), com contagem de 3 s entre eles.
 
+## Dificuldade
+
+No menu, escolha o nível antes de começar. Vale para o modo sozinho e para o aquecimento completo. Subir o nível sempre diminui o tamanho dos alvos e, conforme o modo, mexe em outras coisas:
+
+| Nível | Flicks | Tracking | Headshot | Reação |
+|-------|--------|----------|----------|--------|
+| **Fácil** | Alvos maiores e mais juntos | Alvo maior e mais lento | Cabeça maior, boneco mais perto da mira | Alvo maior, mais perto, fica 2 s |
+| **Médio** | O jogo de antes dos níveis | Igual | Igual | Igual |
+| **Difícil** | Menores e mais espalhados, andam devagar, somem em 2,5 s, 1 alvo azul | Mais rápido e muda mais de direção | Cabeça menor, boneco anda de lado e some em 1,8 s | Menor, mais longe, fica 1,1 s; 25% de chance de ser azul |
+| **Insano** | Mínimos e bem espalhados, rápidos e mudando de direção, somem em 1,6 s, 2 alvos azuis | Ainda mais rápido e imprevisível | Cabeça mínima, boneco rápido e mudando de lado, some em 1,2 s | Mínimo, longe, fica 0,8 s; 35% de chance de ser azul |
+
+- **Alvos azuis:** não atire neles. Acertar um tira 100 pontos. No Reação, o certo é deixar o azul passar.
+- **Penalidade por erro:** no Difícil cada tiro errado tira 25 pontos, no Insano 50 (no Headshot, tiro no corpo também conta como erro). Os pontos nunca ficam abaixo de zero.
+- No Flicks, o alvo fica transparente pouco antes de sumir.
+
+O nível escolhido fica salvo. O progresso é separado por nível (veja abaixo).
+
 ## Mira
 
 No menu, abra **Mira** e cole o código de compartilhamento da sua mira:
@@ -73,6 +90,8 @@ No menu, em **Som**, dá para mudar o volume, tirar o som e ligar ou desligar se
 
 Cada sessão terminada fica salva no próprio navegador (`localStorage`); nada é enviado para fora. No fim de cada modo o jogo mostra se você bateu seu recorde ou como foi em relação à média das últimas 5 vezes. A tela **Ver progresso** tem, por modo, um gráfico da evolução, o melhor resultado, a média recente e as últimas 10 sessões.
 
+Recordes, médias e gráficos são separados por nível de dificuldade: escolha o nível na tela de Progresso (ela abre no nível do menu). As sessões jogadas antes dos níveis existirem contam como **Médio**, que é o mesmo jogo de antes.
+
 As métricas não dependem da duração (60 s sozinho, 75 s no aquecimento), para dar para comparar:
 
 | Modo | Métrica |
@@ -91,6 +110,7 @@ node tests/sensitivity.test.mjs
 node tests/stats.test.mjs
 node tests/crosshair.test.mjs
 node tests/audio.test.mjs
+node tests/difficulty.test.mjs
 ```
 
 ## Estrutura
@@ -98,6 +118,7 @@ node tests/audio.test.mjs
 - `index.html`, `css/style.css`: interface
 - `js/main.js`: cena 3D, mouse, fluxo do jogo
 - `js/sensitivity.js`: conversão de sensibilidade
+- `js/difficulty.js`: níveis de dificuldade e os parâmetros de cada modo em cada nível
 - `js/stats.js`: histórico salvo no navegador, recordes e médias
 - `js/progress.js`: tela de Progresso e gráfico
 - `js/audio.js`: sons sintetizados e controle de volume
