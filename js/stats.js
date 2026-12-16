@@ -1,6 +1,11 @@
+import { DEFAULT_LEVEL } from './difficulty.js';
+
 // Histórico de sessões, salvo no próprio navegador (localStorage).
 //
-// Cada sessão: { date, game, sens, kind: 'routine' | <modo>, steps: [{ key, name, seconds, metrics }] }
+// Cada sessão: { date, game, sens, level, kind: 'routine' | <modo>, steps: [{ key, name, seconds, metrics }] }
+// `level` é o nível de dificuldade (js/difficulty.js). Sessões salvas antes
+// dos níveis existirem não têm o campo e contam como Médio, que é o jogo de antes.
+// Recordes, médias e gráficos são sempre de um nível só, para comparar igual com igual.
 // Os gráficos usam uma métrica por modo que não depende da duração da etapa
 // (um modo sozinho dura 60 s, na rotina dura 75 s), para dar para comparar.
 
@@ -50,16 +55,23 @@ export function clearHistory(storage = localStorage) {
   storage.removeItem(KEY);
 }
 
-/** Todas as etapas de um modo, em ordem cronológica, com o valor da métrica principal. */
-export function stepsForMode(history, key) {
+/** Nível de uma sessão salva (as antigas, sem nível, são do Médio). */
+export const sessionLevel = (session) => session.level ?? DEFAULT_LEVEL;
+
+/**
+ * Todas as etapas de um modo, em ordem cronológica, com o valor da métrica principal.
+ * Com `level`, só as sessões daquele nível de dificuldade.
+ */
+export function stepsForMode(history, key, level) {
   const m = MODE_METRICS[key];
   const out = [];
   for (const session of history) {
+    if (level && sessionLevel(session) !== level) continue;
     for (const step of session.steps) {
       if (step.key !== key) continue;
       const value = m.value(step);
       if (value == null || !Number.isFinite(value)) continue;
-      out.push({ date: session.date, game: session.game, kind: session.kind, value, step });
+      out.push({ date: session.date, game: session.game, kind: session.kind, level: sessionLevel(session), value, step });
     }
   }
   return out;
@@ -78,15 +90,15 @@ export function summarize(points, key, recent = 5) {
 }
 
 /**
- * Compara uma etapa recém-jogada com o histórico anterior (sem ela).
+ * Compara uma etapa recém-jogada com o histórico anterior (sem ela), no mesmo nível.
  * Retorna { value, isRecord, vsAvg } onde vsAvg é a diferença percentual em
  * relação à média das últimas 5 (positiva = melhor).
  */
-export function compareStep(previousHistory, step) {
+export function compareStep(previousHistory, step, level) {
   const m = MODE_METRICS[step.key];
   const value = m.value(step);
   if (value == null || !Number.isFinite(value)) return null;
-  const prev = summarize(stepsForMode(previousHistory, step.key), step.key);
+  const prev = summarize(stepsForMode(previousHistory, step.key, level), step.key);
   if (!prev.count) return { value, isRecord: false, first: true, vsAvg: null };
   const isRecord = m.higherIsBetter ? value > prev.best : value < prev.best;
   const diff = prev.recentAvg ? (value - prev.recentAvg) / prev.recentAvg : null;

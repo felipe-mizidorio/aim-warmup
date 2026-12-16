@@ -4,22 +4,22 @@ import { Mode, pct } from './base.js';
 // Modo Tracking: um alvo se move de um lado para o outro (como um inimigo
 // fazendo "strafe") e muda de direção em momentos aleatórios. Não precisa
 // clicar: o jogo mede a fração do tempo em que a mira fica em cima do alvo.
+//
+// O nível (js/difficulty.js) define o tamanho do alvo, a velocidade
+// (unidades/s), de quanto em quanto tempo ele muda de direção e quanto sobe e desce.
 
-const RADIUS = 0.45;
 const WALL_Z = -12;
 const AREA = { xMin: -7, xMax: 7, yMin: -1, yMax: 3 };
-const SPEED = { min: 3, max: 6.5 };          // unidades por segundo
-const TURN_EVERY = { min: 0.25, max: 1.1 };  // segundos até a próxima troca de direção
 
 const COLOR_OFF = 0xff4d4d;
 const COLOR_ON = 0x2ee67a;
 
 export class TrackingMode extends Mode {
-  constructor() {
-    super();
+  constructor(cfg) {
+    super(cfg);
     this.name = 'Tracking';
     this.material = new THREE.MeshStandardMaterial({ color: COLOR_OFF, emissive: 0x331010, roughness: 0.4 });
-    this.target = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 32, 16), this.material);
+    this.target = new THREE.Mesh(new THREE.SphereGeometry(cfg.radius, 32, 16), this.material);
     this.onTime = 0;
     this.totalTime = 0;
   }
@@ -33,13 +33,14 @@ export class TrackingMode extends Mode {
   }
 
   newDirection() {
-    const speed = THREE.MathUtils.randFloat(SPEED.min, SPEED.max);
+    const { speed: s, turnEvery, vy } = this.cfg;
+    const speed = THREE.MathUtils.randFloat(s.min, s.max);
     const dir = this.vx > 0 ? -1 : this.vx < 0 ? 1 : (Math.random() < 0.5 ? -1 : 1);
     // Na maior parte das vezes inverte o lado; às vezes mantém, para não ficar previsível.
     const sign = Math.random() < 0.75 ? dir : -dir;
     this.vx = sign * speed;
-    this.vy = THREE.MathUtils.randFloatSpread(1.6);
-    this.turnIn = THREE.MathUtils.randFloat(TURN_EVERY.min, TURN_EVERY.max);
+    this.vy = THREE.MathUtils.randFloatSpread(vy);
+    this.turnIn = THREE.MathUtils.randFloat(turnEvery.min, turnEvery.max);
   }
 
   update(dt, ctx) {

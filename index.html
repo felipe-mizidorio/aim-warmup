@@ -88,6 +88,17 @@
     </details>
 
     <fieldset>
+      <legend>Dificuldade</legend>
+      <div class="levels" role="radiogroup" aria-label="Nível de dificuldade">
+        <label><input type="radio" name="level" value="facil" /><span>Fácil</span></label>
+        <label><input type="radio" name="level" value="medio" /><span>Médio</span></label>
+        <label><input type="radio" name="level" value="dificil" /><span>Difícil</span></label>
+        <label><input type="radio" name="level" value="insano" /><span>Insano</span></label>
+      </div>
+      <p class="info" id="level-info"></p>
+    </fieldset>
+
+    <fieldset>
       <legend>Modo</legend>
       <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
       <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
@@ -125,15 +136,25 @@
   <!-- Progresso -->
   <section id="progress" class="panel wide hidden">
     <h2>Progresso</h2>
-    <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões</p>
-    <label>Modo
-      <select id="progress-mode">
-        <option value="flick">Flicks</option>
-        <option value="tracking">Tracking</option>
-        <option value="headshot">Headshot</option>
-        <option value="reaction">Reação</option>
-      </select>
-    </label>
+    <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões neste nível</p>
+    <div class="filters">
+      <label>Modo
+        <select id="progress-mode">
+          <option value="flick">Flicks</option>
+          <option value="tracking">Tracking</option>
+          <option value="headshot">Headshot</option>
+          <option value="reaction">Reação</option>
+        </select>
+      </label>
+      <label>Nível
+        <select id="progress-level">
+          <option value="facil">Fácil</option>
+          <option value="medio">Médio</option>
+          <option value="dificil">Difícil</option>
+          <option value="insano">Insano</option>
+        </select>
+      </label>
+    </div>
     <p class="chart-title" id="progress-metric"></p>
     <div class="tiles">
       <div><span>Melhor</span><b id="progress-best">–</b></div>
@@ -141,7 +162,7 @@
       <div><span>Vezes jogado</span><b id="progress-count">0</b></div>
     </div>
     <canvas id="progress-chart" aria-label="Gráfico da evolução no modo escolhido"></canvas>
-    <p class="hint" id="progress-empty">Jogue este modo (sozinho ou no aquecimento) para ver sua evolução aqui.</p>
+    <p class="hint" id="progress-empty">Jogue este modo neste nível (sozinho ou no aquecimento) para ver sua evolução aqui.</p>
     <table id="progress-table"></table>
     <button id="btn-progress-back">Voltar ao menu</button>
     <button id="btn-clear-history" class="secondary">Apagar histórico</button>

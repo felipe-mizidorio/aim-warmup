@@ -4,25 +4,27 @@ import { Mode, pct, ms, avg, pointNearAim, signedRand } from './base.js';
 // Modo Headshot: bonecos aparecem perto da mira, com a cabeça na altura dos
 // olhos, como num jogo de verdade. Só tiro na cabeça elimina. O objetivo é
 // treinar microajustes: pequenos movimentos precisos até a cabeça.
+//
+// Conforme o nível (js/difficulty.js): cabeça menor, boneco mais longe da
+// mira, que anda de lado (strafe) e some se demorar; tiros fora da cabeça tiram pontos.
 
-const HEAD_R = 0.2;
 const BODY_R = 0.38;
 const BODY_H = 2.5; // vai até perto do chão (y = -3)
 const DIST = { min: 9, max: 16 };
-const YAW_OFFSET = { min: 2, max: 14 };   // graus a partir da mira atual
 const MAX_YAW = THREE.MathUtils.degToRad(50); // não deixar o boneco sair da sala
 const RESPAWN_DELAY = 0.25;               // segundos
 
 export class HeadshotMode extends Mode {
-  constructor() {
-    super();
+  constructor(cfg) {
+    super(cfg);
     this.name = 'Headshot';
     this.bodyMat = new THREE.MeshStandardMaterial({ color: 0x8a94a6, roughness: 0.8 });
     this.headMat = new THREE.MeshStandardMaterial({ color: 0xffb347, emissive: 0x402000, roughness: 0.5 });
     this.bodyGeo = new THREE.CapsuleGeometry(BODY_R, BODY_H - BODY_R * 2, 4, 12);
-    this.headGeo = new THREE.SphereGeometry(HEAD_R, 24, 12);
+    this.headGeo = new THREE.SphereGeometry(cfg.headR, 24, 12);
     this.bodyShots = 0;
     this.killTimes = [];
+    this.expired = 0;
     this.dummy = null;
     this.respawnIn = 0;
   }
@@ -36,7 +38,7 @@ export class HeadshotMode extends Mode {
     if (this.dummy) this.group.remove(this.dummy);
     const dist = THREE.MathUtils.randFloat(DIST.min, DIST.max);
     // Mantém o boneco dentro do ângulo permitido para não sair da sala.
-    let offset = signedRand(YAW_OFFSET.min, YAW_OFFSET.max);
+    let offset = signedRand(this.cfg.yawOffset.min, this.cfg.yawOffset.max);
     const yaw = camera.rotation.y + THREE.MathUtils.degToRad(offset);
     if (Math.abs(yaw) > MAX_YAW) offset = -offset;
     const p = pointNearAim(camera, dist, offset, 0);
@@ -45,7 +47,7 @@ export class HeadshotMode extends Mode {
 
     const dummy = new THREE.Group();
     const body = new THREE.Mesh(this.bodyGeo, this.bodyMat);
-    body.position.y = headY - HEAD_R - BODY_H / 2 - 0.05;
+    body.position.y = headY - this.cfg.headR - BODY_H / 2 - 0.05;
     const head = new THREE.Mesh(this.headGeo, this.headMat);
     head.position.y = headY;
     head.userData.part = 'head';
@@ -58,12 +60,44 @@ export class HeadshotMode extends Mode {
     this.dummy = dummy;
     this.parts = [head, body];
     this.spawnedAt = performance.now();
+    this.age = 0;
+    if (this.cfg.move) {
+      // Anda de lado em relação ao jogador (perpendicular à linha de visão).
+      const side = new THREE.Vector3(p.z - camera.position.z, 0, -(p.x - camera.position.x)).normalize();
+      this.vel = side.multiplyScalar(this.cfg.move.speed * (Math.random() < 0.5 ? -1 : 1));
+      this.turnIn = THREE.MathUtils.randFloat(0.35, 1.0);
+    }
   }
 
   update(dt, ctx) {
     if (this.respawnIn > 0) {
       this.respawnIn -= dt;
       if (this.respawnIn <= 0) this.spawn(ctx.camera);
+      return;
+    }
+    if (!this.dummy) return;
+    this.age += dt;
+    if (this.cfg.lifetime && this.age >= this.cfg.lifetime) {
+      // Demorou demais: o boneco some e conta como perdido.
+      this.expired++;
+      this.group.remove(this.dummy);
+      this.dummy = null;
+      this.respawnIn = RESPAWN_DELAY;
+      return;
+    }
+    if (this.cfg.move) {
+      if (this.cfg.move.turn) {
+        this.turnIn -= dt;
+        if (this.turnIn <= 0) { this.vel.negate(); this.turnIn = THREE.MathUtils.randFloat(0.35, 1.0); }
+      }
+      const pos = this.dummy.position;
+      const cam = ctx.camera.position;
+      const yawOf = (x, z) => Math.abs(Math.atan2(-(x - cam.x), -(z - cam.z)));
+      const nx = pos.x + this.vel.x * dt, nz = pos.z + this.vel.z * dt;
+      // Não deixa sair da sala: passando do ângulo máximo, volta.
+      if (yawOf(nx, nz) > MAX_YAW && yawOf(nx, nz) > yawOf(pos.x, pos.z)) this.vel.negate();
+      else pos.set(nx, pos.y, nz);
+      this.dummy.updateMatrixWorld(true);
     }
   }
 
@@ -71,8 +105,13 @@ export class HeadshotMode extends Mode {
     this.shots++;
     if (!this.dummy || this.respawnIn > 0) return false;
     const hit = raycaster.intersectObjects(this.parts, false)[0];
-    if (!hit) return false;
-    if (hit.object.userData.part === 'body') { this.bodyShots++; this.lastShot = 'body'; return false; }
+    if (!hit) { this.penalty += this.cfg.missPenalty; return false; }
+    if (hit.object.userData.part === 'body') {
+      this.bodyShots++;
+      this.penalty += this.cfg.missPenalty;
+      this.lastShot = 'body';
+      return false;
+    }
     this.hits++;
     this.lastShot = 'head';
     this.killTimes.push(performance.now() - this.spawnedAt);
@@ -83,7 +122,7 @@ export class HeadshotMode extends Mode {
   }
 
   results() {
-    return {
+    const out = {
       Pontos: this.score,
       'Tiros na cabeça': this.hits,
       'Tiros no corpo': this.bodyShots,
@@ -91,12 +130,16 @@ export class HeadshotMode extends Mode {
       'Precisão (cabeça)': pct(this.accuracy),
       'Tempo médio até a cabeça': ms(avg(this.killTimes)),
     };
+    if (this.cfg.lifetime) out['Bonecos que sumiram'] = this.expired;
+    if (this.penalty) out['Pontos perdidos'] = `−${this.penalty}`;
+    return out;
   }
 
   metrics() {
     return {
       score: this.score, accuracy: this.accuracy, headshots: this.hits,
       bodyShots: this.bodyShots, shots: this.shots, avgKillMs: avg(this.killTimes),
+      expired: this.expired, penalty: this.penalty,
     };
   }
 }
