@@ -33,3 +33,17 @@ const faster = compareStep(h, reaction(250));
 a(faster.isRecord && faster.vsAvg > 0, 'reação mais rápida é recorde (menor é melhor)');
 
 a(compareStep(h, { key: 'tracking', seconds: 60, metrics: { accuracy: 0.5 } }).first, 'primeira vez num modo');
+
+// ---------- Níveis de dificuldade ----------
+clearHistory(store);
+saveSession({ date: '2026-12-01', kind: 'flick', steps: [flick(60, 60)] }, store);                  // antiga, sem nível = Médio
+saveSession({ date: '2026-12-02', kind: 'flick', level: 'medio', steps: [flick(66, 60)] }, store);
+saveSession({ date: '2026-12-03', kind: 'flick', level: 'insano', steps: [flick(30, 60)] }, store);
+const hl = loadHistory(store);
+a(stepsForMode(hl, 'flick', 'medio').length === 2, 'sessão sem nível conta como Médio');
+a(stepsForMode(hl, 'flick', 'insano').length === 1 && stepsForMode(hl, 'flick', 'insano')[0].level === 'insano', 'Insano separado do Médio');
+a(stepsForMode(hl, 'flick', 'facil').length === 0, 'nível nunca jogado fica vazio');
+a(stepsForMode(hl, 'flick').length === 3, 'sem nível, junta tudo');
+a(compareStep(hl, flick(40, 60), 'insano').isRecord, 'recorde comparado só dentro do Insano (40 > 30)');
+a(!compareStep(hl, flick(40, 60), 'medio').isRecord, 'no Médio, 40 não é recorde (melhor é 66)');
+a(compareStep(hl, flick(10, 60), 'dificil').first, 'primeira vez no Difícil');

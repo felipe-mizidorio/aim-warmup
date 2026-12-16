@@ -75,3 +75,16 @@ input[type=range] { display: block; width: 100%; margin-top: 6px; accent-color: 
 label.check { display: flex; gap: 8px; align-items: baseline; }
 .vol-txt { float: right; font-variant-numeric: tabular-nums; }
 #sound-box.muted summary b { color: #8b949e; }
+
+/* Dificuldade: 4 botões lado a lado */
+.levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.levels label { margin: 0; }
+.levels input { position: absolute; opacity: 0; pointer-events: none; }
+.levels span { display: block; padding: 7px 0; text-align: center; border: 1px solid #30363d; border-radius: 6px;
+  background: #161b22; cursor: pointer; font-weight: 600; }
+.levels label:hover span { border-color: #8b949e; }
+.levels input:checked + span { background: #238636; border-color: #2ea043; color: #fff; }
+.levels input:focus-visible + span { outline: 2px solid #7ee2a8; outline-offset: 2px; }
+
+/* Progresso: filtros de modo e nível lado a lado */
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

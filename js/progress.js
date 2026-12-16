@@ -1,8 +1,10 @@
-import { loadHistory, clearHistory, stepsForMode, summarize, MODE_METRICS } from './stats.js';
+import { loadHistory, clearHistory, stepsForMode, summarize, sessionLevel, MODE_METRICS } from './stats.js';
+import { levelKey } from './difficulty.js';
 import { GAMES } from './sensitivity.js';
 
 // Tela de Progresso: um gráfico de linha por modo com a métrica principal ao
 // longo das sessões, um resumo (melhor, média recente) e a tabela das últimas.
+// Tudo filtrado por nível de dificuldade, para comparar igual com igual.
 
 const $ = (id) => document.getElementById(id);
 const LINE = '#3fb950';            // validado contra a superfície escura do painel
@@ -11,18 +13,23 @@ const AXIS_TEXT = '#8b949e';
 const SURFACE = '#0d1117';
 
 let currentKey = 'flick';
+let currentLevel = 'medio';
 let points = [];
 let hoverIndex = -1;
 
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const fmtDateTime = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-export function openProgress() {
+/** Abre a tela já no nível escolhido no menu. */
+export function openProgress(level) {
+  currentLevel = levelKey(level);
+  $('progress-level').value = currentLevel;
   render();
 }
 
 export function initProgress() {
   $('progress-mode').addEventListener('change', (e) => { currentKey = e.target.value; render(); });
+  $('progress-level').addEventListener('change', (e) => { currentLevel = levelKey(e.target.value); render(); });
   const canvas = $('progress-chart');
   canvas.addEventListener('mousemove', (e) => {
     const i = nearestIndex(canvas, e.offsetX);
@@ -50,10 +57,10 @@ export function initProgress() {
 function render() {
   const history = loadHistory();
   const m = MODE_METRICS[currentKey];
-  points = stepsForMode(history, currentKey);
+  points = stepsForMode(history, currentKey, currentLevel);
   hoverIndex = -1;
 
-  $('progress-sessions').textContent = history.length;
+  $('progress-sessions').textContent = history.filter((s) => sessionLevel(s) === currentLevel).length;
   const s = summarize(points, currentKey);
   $('progress-metric').textContent = `${m.label}${m.higherIsBetter ? ' (maior é melhor)' : ' (menor é melhor)'}`;
   $('progress-best').textContent = s.best == null ? '–' : m.format(s.best) + m.unit;
