@@ -5,7 +5,9 @@ import * as THREE from 'three';
 // Cada modo implementa:
 //   start(scene, ctx)        cria seus objetos na cena
 //   update(dt, ctx)          roda a cada quadro
-//   shoot(raycaster, ctx)    clique do jogador; retorna true se acertou
+//   shoot(raycaster, ctx)    clique do jogador; retorna true se acertou. Pode marcar
+//                            this.lastShot ('head' | 'body' | 'early' | 'none') para
+//                            escolher o som; sem marca, vale acerto ou erro.
 //   results()                { rótulo: texto } para a tela de resultado
 //   metrics()                números crus (usados depois para o histórico)
 //   dispose(scene)           remove seus objetos
@@ -17,6 +19,7 @@ export class Mode {
     this.group = new THREE.Group();
     this.hits = 0;
     this.shots = 0;
+    this.lastShot = null;
   }
 
   start(scene) { scene.add(this.group); }

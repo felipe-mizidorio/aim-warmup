@@ -59,6 +59,7 @@ export class ReactionMode extends Mode {
   shoot(raycaster, ctx) {
     if (!this.target.visible) {
       this.early++;
+      this.lastShot = 'early';
       ctx.message('Cedo demais!');
       this.waitLeft = THREE.MathUtils.randFloat(WAIT.min, WAIT.max);
       return false;

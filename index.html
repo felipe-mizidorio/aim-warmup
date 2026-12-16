@@ -75,6 +75,18 @@
       </div>
     </details>
 
+    <details id="sound-box" class="box">
+      <summary>Som: <b id="sound-summary">60%</b></summary>
+      <label>Volume <b id="cfg-volume-txt" class="vol-txt">60%</b>
+        <input id="cfg-volume" type="range" min="0" max="100" step="1" />
+      </label>
+      <label class="check"><input id="cfg-mute" type="checkbox" /> Sem som <small>(atalho: <kbd>M</kbd>, também durante o jogo)</small></label>
+      <label class="check"><input id="cfg-snd-shot" type="checkbox" /> Som do tiro</label>
+      <label class="check"><input id="cfg-snd-hit" type="checkbox" /> Sons de acerto e erro <small>(inclui headshot e combo)</small></label>
+      <p class="info">Contagem regressiva e fim da partida tocam sempre que o som estiver ligado.</p>
+      <button id="btn-sound-test" class="secondary small" type="button">Testar som</button>
+    </details>
+
     <fieldset>
       <legend>Modo</legend>
       <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
