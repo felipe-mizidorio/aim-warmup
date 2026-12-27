@@ -27,7 +27,7 @@
   <!-- Menu inicial / configuração -->
   <section id="menu" class="panel">
     <h1>Aim Warm-up</h1>
-    <p class="sub">Aquecimento de mira para CS2 e Valorant</p>
+    <p class="sub">Aquecimento para CS2, Valorant e Rainbow Six</p>
 
     <fieldset>
       <legend>Sensibilidade</legend>
@@ -35,6 +35,7 @@
         <select id="cfg-game">
           <option value="cs2">Counter-Strike 2</option>
           <option value="valorant">Valorant</option>
+          <option value="r6">Rainbow Six Siege</option>
         </select>
       </label>
       <label>Sensibilidade no jogo
@@ -43,12 +44,18 @@
       <label>DPI do mouse <small>(só para calcular cm/360°)</small>
         <input id="cfg-dpi" type="number" step="50" min="100" />
       </label>
+      <div id="cfg-r6-wrap" hidden>
+        <label>Campo de visão (FOV) no Siege <small>(de 60 a 90, nas opções de tela do jogo)</small>
+          <input id="cfg-r6fov" type="number" step="1" min="60" max="90" />
+        </label>
+        <p class="hint">Use a sensibilidade horizontal do mouse, a de quando você não está mirando com a arma. Se você mudou o <code>MouseSensitivityMultiplierUnit</code> no GameSettings.ini, digite sensibilidade × esse valor ÷ 0,02.</p>
+      </div>
       <p class="info" id="cfg-info"></p>
     </fieldset>
 
     <details id="xhair-box" class="box">
       <summary>Mira: <b id="xhair-summary">padrão</b></summary>
-      <label>Código da mira <small>(CS2 ou Valorant; vazio = mira padrão)</small>
+      <label>Código da mira <small>(CS2 ou Valorant; vazio = mira padrão. O Siege não tem código de mira)</small>
         <input id="cfg-xhair" type="text" spellcheck="false" autocomplete="off" placeholder="CS…  ou  0;P;…" />
       </label>
       <label id="cfg-valres-wrap" hidden>Resolução que você usa no Valorant
