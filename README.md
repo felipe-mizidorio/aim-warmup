@@ -1,6 +1,6 @@
 # Aim Warm-up
 
-Jogo 3D no navegador para aquecer a mira antes de jogar Counter-Strike 2 ou Valorant.
+Jogo 3D no navegador para aquecer a mira antes de jogar Counter-Strike 2, Valorant ou Rainbow Six Siege.
 
 **Jogar agora:** https://felipe-mizidorio.github.io/aim-warmup/ (Chrome ou Edge recomendados)
 
@@ -23,10 +23,17 @@ Abrir o `index.html` com dois cliques **não funciona**: a página aparece, mas 
 
 Escolha o jogo e digite a mesma sensibilidade que você usa nele. O giro da câmera é igual ao do jogo:
 
-| Jogo     | Graus por contagem do mouse | FOV vertical                     |
-| -------- | --------------------------- | -------------------------------- |
-| CS2      | 0,022 × sensibilidade       | 73,74° (90° horizontal em 4:3)   |
-| Valorant | 0,07 × sensibilidade        | 70,53° (103° horizontal em 16:9) |
+| Jogo              | Graus por contagem do mouse | FOV vertical                         |
+| ----------------- | --------------------------- | ------------------------------------ |
+| CS2               | 0,022 × sensibilidade       | 73,74° (90° horizontal em 4:3)       |
+| Valorant          | 0,07 × sensibilidade        | 70,53° (103° horizontal em 16:9)     |
+| Rainbow Six Siege | 0,00573 × sensibilidade     | o que você usa no jogo, de 60° a 90° |
+
+No Rainbow Six Siege:
+
+- Use a sensibilidade **horizontal** do mouse. Ela vale para o tiro sem mirar com a arma (hipfire); a sensibilidade e o zoom de cada mira (ADS) não são simulados.
+- O FOV é uma opção do jogador, então o menu mostra um campo para digitar o seu. O número do Siege já é o FOV vertical. O campo começa em 90, o valor mais comum entre profissionais; o padrão do Siege é 60.
+- A conta usa o `MouseSensitivityMultiplierUnit` padrão (0,02) do `GameSettings.ini`. Se você mudou esse valor, digite sensibilidade × seu valor ÷ 0,02.
 
 O DPI do mouse não muda a conta (é o mesmo mouse no jogo e aqui); ele só é usado para mostrar os cm/360°.
 
@@ -65,6 +72,8 @@ No menu, abra **Mira** e cole o código de compartilhamento da sua mira:
 
 - **CS2:** Configurações > Mira > Compartilhar ou importar > Copiar (código que começa com `CS`). Os códigos `CSGO-...` gerados pelo CS2 em setembro de 2026 também funcionam; os do CS:GO antigo não (o próprio CS2 não aceita mais).
 - **Valorant:** Configurações > Mira > Exportar perfil (código que começa com `0;`). Só a mira principal é usada.
+
+O Rainbow Six Siege não tem código de mira para copiar. Jogando com ele, use a mira padrão ou cole um código do CS2 ou do Valorant.
 
 O tamanho segue cada jogo:
 

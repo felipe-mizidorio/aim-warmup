@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GAMES, degreesPerCount, cmPer360 } from './sensitivity.js';
+import { GAMES, degreesPerCount, cmPer360, verticalFov } from './sensitivity.js';
 import { FlickMode } from './modes/flick.js';
 import { TrackingMode } from './modes/tracking.js';
 import { HeadshotMode } from './modes/headshot.js';
@@ -22,7 +22,14 @@ const $ = (id) => document.getElementById(id);
 // ---------- Settings (saved in the browser) ----------
 const SETTINGS_KEY = storageKey('settings');
 const settings = Object.assign(
-  { game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
+  {
+    game: 'cs2',
+    sens: GAMES.cs2.defaultSens,
+    dpi: 800,
+    r6Fov: GAMES.r6.verticalFov,
+    crosshairCode: '',
+    valorantHeight: 1080,
+  },
   JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'),
 );
 settings.level = levelKey(settings.level);
@@ -31,7 +38,9 @@ function readSettings() {
   settings.game = $('cfg-game').value;
   settings.sens = parseFloat($('cfg-sens').value) || GAMES[settings.game].defaultSens;
   settings.dpi = parseInt($('cfg-dpi').value, 10) || 800;
+  settings.r6Fov = verticalFov('r6', parseFloat($('cfg-r6fov').value));
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  $('cfg-r6-wrap').hidden = settings.game !== 'r6';
   const cm = cmPer360(settings.game, settings.sens, settings.dpi);
   $('cfg-info').textContent =
     `${degreesPerCount(settings.game, settings.sens).toFixed(4)}° por contagem · ${cm.toFixed(1)} cm/360° · eDPI ${Math.round(settings.sens * settings.dpi)}`;
@@ -40,11 +49,16 @@ function readSettings() {
 $('cfg-game').value = settings.game;
 $('cfg-sens').value = settings.sens;
 $('cfg-dpi').value = settings.dpi;
+$('cfg-r6fov').value = settings.r6Fov;
 $('cfg-game').addEventListener('change', () => {
   $('cfg-sens').value = GAMES[$('cfg-game').value].defaultSens;
   readSettings();
 });
-['cfg-sens', 'cfg-dpi'].forEach((id) => $(id).addEventListener('input', readSettings));
+['cfg-sens', 'cfg-dpi', 'cfg-r6fov'].forEach((id) => $(id).addEventListener('input', readSettings));
+// When leaving the field, show the FOV actually in use (60 to 90).
+$('cfg-r6fov').addEventListener('change', () => {
+  $('cfg-r6fov').value = settings.r6Fov;
+});
 readSettings();
 
 // ---------- Difficulty level ----------
@@ -223,7 +237,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a1f26);
-const camera = new THREE.PerspectiveCamera(GAMES[settings.game].verticalFov, 1, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(verticalFov(settings.game, settings.r6Fov), 1, 0.05, 200);
 camera.rotation.order = 'YXZ'; // yaw before pitch, as in an FPS
 
 function buildRoom() {
@@ -330,7 +344,7 @@ function buildQueue(choice) {
 
 function startSession() {
   readSettings();
-  camera.fov = GAMES[settings.game].verticalFov;
+  camera.fov = verticalFov(settings.game, settings.r6Fov);
   camera.updateProjectionMatrix();
   sessionKind = document.querySelector('input[name=mode]:checked').value;
   queue = buildQueue(sessionKind);

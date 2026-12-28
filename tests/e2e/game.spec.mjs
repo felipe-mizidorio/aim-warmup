@@ -106,3 +106,16 @@ test('keeps settings and progress saved by versions with Portuguese level keys',
   await expect(page.locator('#progress-count')).toHaveText('2');
   await expect(page.locator('#progress-best')).toHaveText('50.0/min');
 });
+
+test('Rainbow Six Siege uses the FOV typed by the player and keeps it', async ({ page }) => {
+  await openGame(page);
+  await expect(page.locator('#cfg-r6-wrap')).toBeHidden();
+  await page.locator('#cfg-game').selectOption('r6');
+  await page.locator('#cfg-r6fov').fill('75');
+  await page.locator('#btn-start').click();
+  expect(await page.evaluate(() => window.__aim.camera.fov)).toBe(75);
+
+  await page.reload();
+  await expect(page.locator('#cfg-game')).toHaveValue('r6');
+  await expect(page.locator('#cfg-r6fov')).toHaveValue('75');
+});
