@@ -1,35 +1,43 @@
-import { DEFAULT_LEVEL } from './difficulty.js';
+import { levelKey } from './difficulty.js';
 
-// Histórico de sessões, salvo no próprio navegador (localStorage).
+// Session history, saved in the browser itself (localStorage).
 //
-// Cada sessão: { date, game, sens, level, kind: 'routine' | <modo>, steps: [{ key, name, seconds, metrics }] }
-// `level` é o nível de dificuldade (js/difficulty.js). Sessões salvas antes
-// dos níveis existirem não têm o campo e contam como Médio, que é o jogo de antes.
-// Recordes, médias e gráficos são sempre de um nível só, para comparar igual com igual.
-// Os gráficos usam uma métrica por modo que não depende da duração da etapa
-// (um modo sozinho dura 60 s, na rotina dura 75 s), para dar para comparar.
+// Each session: { date, game, sens, level, kind: 'routine' | <mode>, steps: [{ key, name, seconds, metrics }] }
+// `level` is the difficulty level (js/difficulty.js). Sessions saved before
+// levels existed do not have the field and count as Medium, the game as it was.
+// Records, averages and charts always cover a single level, to compare like with like.
+// Charts use one metric per mode that does not depend on the step duration
+// (a single mode lasts 60 s, a routine step 75 s), so they can be compared.
 
 const KEY = 'aim-warmup:history';
 const MAX_SESSIONS = 1000;
 
 export const MODE_METRICS = {
   flick: {
-    label: 'Alvos por minuto', unit: '/min', higherIsBetter: true,
+    label: 'Alvos por minuto',
+    unit: '/min',
+    higherIsBetter: true,
     value: (s) => (s.metrics.hits ?? 0) / (s.seconds / 60),
     format: (v) => v.toFixed(1),
   },
   tracking: {
-    label: 'Tempo na mira', unit: '%', higherIsBetter: true,
+    label: 'Tempo na mira',
+    unit: '%',
+    higherIsBetter: true,
     value: (s) => (s.metrics.accuracy == null ? null : s.metrics.accuracy * 100),
     format: (v) => v.toFixed(1),
   },
   headshot: {
-    label: 'Headshots por minuto', unit: '/min', higherIsBetter: true,
+    label: 'Headshots por minuto',
+    unit: '/min',
+    higherIsBetter: true,
     value: (s) => (s.metrics.headshots ?? 0) / (s.seconds / 60),
     format: (v) => v.toFixed(1),
   },
   reaction: {
-    label: 'Tempo de reação médio', unit: ' ms', higherIsBetter: false,
+    label: 'Tempo de reação médio',
+    unit: ' ms',
+    higherIsBetter: false,
     value: (s) => s.metrics.avgReactionMs ?? null,
     format: (v) => Math.round(v).toString(),
   },
@@ -55,12 +63,12 @@ export function clearHistory(storage = localStorage) {
   storage.removeItem(KEY);
 }
 
-/** Nível de uma sessão salva (as antigas, sem nível, são do Médio). */
-export const sessionLevel = (session) => session.level ?? DEFAULT_LEVEL;
+/** Level of a saved session (handles sessions without a level and legacy keys). */
+export const sessionLevel = (session) => levelKey(session.level);
 
 /**
- * Todas as etapas de um modo, em ordem cronológica, com o valor da métrica principal.
- * Com `level`, só as sessões daquele nível de dificuldade.
+ * All steps of a mode, in chronological order, with the value of its main metric.
+ * With `level`, only the sessions at that difficulty level.
  */
 export function stepsForMode(history, key, level) {
   const m = MODE_METRICS[key];
@@ -71,13 +79,20 @@ export function stepsForMode(history, key, level) {
       if (step.key !== key) continue;
       const value = m.value(step);
       if (value == null || !Number.isFinite(value)) continue;
-      out.push({ date: session.date, game: session.game, kind: session.kind, level: sessionLevel(session), value, step });
+      out.push({
+        date: session.date,
+        game: session.game,
+        kind: session.kind,
+        level: sessionLevel(session),
+        value,
+        step,
+      });
     }
   }
   return out;
 }
 
-/** Resumo de um modo: melhor valor, média das últimas `recent` e total de etapas. */
+/** Summary of a mode: best value, average of the last `recent` steps and step count. */
 export function summarize(points, key, recent = 5) {
   if (!points.length) return { count: 0, best: null, recentAvg: null };
   const better = MODE_METRICS[key].higherIsBetter ? Math.max : Math.min;
@@ -90,9 +105,9 @@ export function summarize(points, key, recent = 5) {
 }
 
 /**
- * Compara uma etapa recém-jogada com o histórico anterior (sem ela), no mesmo nível.
- * Retorna { value, isRecord, vsAvg } onde vsAvg é a diferença percentual em
- * relação à média das últimas 5 (positiva = melhor).
+ * Compares a step that was just played with the previous history (without it), at the same level.
+ * Returns { value, isRecord, vsAvg } where vsAvg is the relative difference from
+ * the average of the last 5 (positive = better).
  */
 export function compareStep(previousHistory, step, level) {
   const m = MODE_METRICS[step.key];
@@ -102,5 +117,5 @@ export function compareStep(previousHistory, step, level) {
   if (!prev.count) return { value, isRecord: false, first: true, vsAvg: null };
   const isRecord = m.higherIsBetter ? value > prev.best : value < prev.best;
   const diff = prev.recentAvg ? (value - prev.recentAvg) / prev.recentAvg : null;
-  return { value, isRecord, first: false, vsAvg: diff == null ? null : (m.higherIsBetter ? diff : -diff) };
+  return { value, isRecord, first: false, vsAvg: diff == null ? null : m.higherIsBetter ? diff : -diff };
 }

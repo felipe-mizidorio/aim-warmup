@@ -2,17 +2,18 @@ import * as THREE from 'three';
 import { Mode, pct, ms, avg, pointNearAim, signedRand, DISTRACTOR_COLOR, DISTRACTOR_EMISSIVE } from './base.js';
 import { DISTRACTOR_PENALTY } from '../difficulty.js';
 
-// Modo Reação: espere com a mira parada. Depois de um tempo aleatório, um alvo
-// aparece perto da mira; atire o mais rápido possível. Atirar antes do alvo
-// aparecer conta como "cedo demais" e reinicia a espera.
+// Reaction mode: wait with a steady crosshair. After a random time, a target
+// appears near the crosshair; shoot it as fast as possible. Firing before it
+// appears counts as "too early" and restarts the wait.
 //
-// Conforme o nível (js/difficulty.js): alvo menor, mais longe da mira e que
-// some mais rápido; erros tiram pontos; às vezes aparece um alvo azul, que
-// deve ser ignorado (atirar nele custa pontos).
+// Depending on the level (js/difficulty.js): the target is smaller, farther from the
+// crosshair and disappears faster; misses cost points; sometimes a blue target
+// appears, which must be ignored (shooting it costs points).
 
 const DIST = 12;
-const WAIT = { min: 0.8, max: 2.6 };    // segundos de espera antes do alvo
-const COLOR = 0xffe14d, EMISSIVE = 0x605000;
+const WAIT = { min: 0.8, max: 2.6 }; // seconds to wait before the target
+const COLOR = 0xffe14d,
+  EMISSIVE = 0x605000;
 
 export class ReactionMode extends Mode {
   constructor(cfg) {
@@ -62,8 +63,9 @@ export class ReactionMode extends Mode {
     if (this.target.visible) {
       this.visibleLeft -= dt;
       if (this.visibleLeft <= 0) {
-        // Deixar o azul passar é o certo; deixar o amarelo passar é alvo perdido.
-        if (this.isDistractor) this.distractorsIgnored++; else this.timeouts++;
+        // Letting the blue one go is right; letting the yellow one go is a lost target.
+        if (this.isDistractor) this.distractorsIgnored++;
+        else this.timeouts++;
         this.wait(ctx);
       }
     } else {
@@ -86,16 +88,19 @@ export class ReactionMode extends Mode {
       return false;
     }
     if (this.isDistractor) {
-      // Atirou no azul (mesmo errando o alvo): era para não atirar.
+      // Shot at the blue one (even if it missed): the player should have held fire.
       this.distractorHits++;
       this.penalty += DISTRACTOR_PENALTY;
       this.wait(ctx);
       ctx.message('Esse não!');
-      this.noteLeft = 0.6; // depois volta para "Espere o alvo…"
+      this.noteLeft = 0.6; // then back to the "wait" message
       return false;
     }
     this.shots++;
-    if (raycaster.intersectObject(this.target, false).length === 0) { this.penalty += this.cfg.missPenalty; return false; }
+    if (raycaster.intersectObject(this.target, false).length === 0) {
+      this.penalty += this.cfg.missPenalty;
+      return false;
+    }
     this.hits++;
     this.reactionTimes.push(performance.now() - this.shownAt);
     this.wait(ctx);
@@ -103,7 +108,7 @@ export class ReactionMode extends Mode {
   }
 
   get score() {
-    // Mais pontos para reações mais rápidas: 300 ms ≈ 100 pontos.
+    // Faster reactions score more: 300 ms ≈ 100 points.
     const points = this.reactionTimes.reduce((s, t) => s + Math.min(200, 30000 / Math.max(t, 100)), 0);
     return Math.max(0, Math.round(points - this.penalty));
   }
@@ -129,10 +134,16 @@ export class ReactionMode extends Mode {
 
   metrics() {
     return {
-      score: this.score, accuracy: this.accuracy, hits: this.hits, avgReactionMs: avg(this.reactionTimes),
+      score: this.score,
+      accuracy: this.accuracy,
+      hits: this.hits,
+      avgReactionMs: avg(this.reactionTimes),
       bestReactionMs: this.reactionTimes.length ? Math.min(...this.reactionTimes) : null,
-      early: this.early, timeouts: this.timeouts,
-      distractorHits: this.distractorHits, distractorsIgnored: this.distractorsIgnored, penalty: this.penalty,
+      early: this.early,
+      timeouts: this.timeouts,
+      distractorHits: this.distractorHits,
+      distractorsIgnored: this.distractorsIgnored,
+      penalty: this.penalty,
     };
   }
 
