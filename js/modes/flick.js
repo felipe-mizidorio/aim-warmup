@@ -22,15 +22,21 @@ export class FlickMode extends Mode {
     this.area = { xMin: -area.x, xMax: area.x, yMin: area.yMin, yMax: area.yMax };
     this.geometry = new THREE.SphereGeometry(cfg.radius, 32, 16);
     this.material = new THREE.MeshStandardMaterial({ color: 0xff4d4d, emissive: 0x551010, roughness: 0.4 });
-    this.badMaterial = new THREE.MeshStandardMaterial({ color: DISTRACTOR_COLOR, emissive: DISTRACTOR_EMISSIVE, roughness: 0.4 });
-    this.targets = [];      // real targets
-    this.distractors = [];  // blue targets
+    this.badMaterial = new THREE.MeshStandardMaterial({
+      color: DISTRACTOR_COLOR,
+      emissive: DISTRACTOR_EMISSIVE,
+      roughness: 0.4,
+    });
+    this.targets = []; // real targets
+    this.distractors = []; // blue targets
     this.killTimes = [];
     this.expired = 0;
     this.distractorHits = 0;
   }
 
-  get all() { return this.targets.concat(this.distractors); }
+  get all() {
+    return this.targets.concat(this.distractors);
+  }
 
   start(scene) {
     super.start(scene);
@@ -50,11 +56,16 @@ export class FlickMode extends Mode {
 
   place(mesh) {
     const { xMin, xMax, yMin, yMax } = this.area;
-    let x = 0, y = 1;
+    let x = 0,
+      y = 1;
     for (let tries = 0; tries < 50; tries++) {
       const cx = THREE.MathUtils.randFloat(xMin, xMax);
       const cy = THREE.MathUtils.randFloat(yMin, yMax);
-      if (this.all.every((t) => t === mesh || Math.hypot(t.position.x - cx, t.position.y - cy) > this.cfg.gap)) { x = cx; y = cy; break; }
+      if (this.all.every((t) => t === mesh || Math.hypot(t.position.x - cx, t.position.y - cy) > this.cfg.gap)) {
+        x = cx;
+        y = cy;
+        break;
+      }
     }
     mesh.position.set(x, y, WALL_Z);
     mesh.updateMatrixWorld();
@@ -78,8 +89,14 @@ export class FlickMode extends Mode {
         const p = mesh.position;
         p.x += u.vx * dt;
         p.y += u.vy * dt;
-        if (p.x < xMin || p.x > xMax) { p.x = THREE.MathUtils.clamp(p.x, xMin, xMax); u.vx *= -1; }
-        if (p.y < yMin || p.y > yMax) { p.y = THREE.MathUtils.clamp(p.y, yMin, yMax); u.vy *= -1; }
+        if (p.x < xMin || p.x > xMax) {
+          p.x = THREE.MathUtils.clamp(p.x, xMin, xMax);
+          u.vx *= -1;
+        }
+        if (p.y < yMin || p.y > yMax) {
+          p.y = THREE.MathUtils.clamp(p.y, yMin, yMax);
+          u.vy *= -1;
+        }
         mesh.updateMatrixWorld();
       }
       if (u.life) {
@@ -98,7 +115,10 @@ export class FlickMode extends Mode {
   shoot(raycaster) {
     this.shots++;
     const hit = raycaster.intersectObjects(this.all, false)[0];
-    if (!hit) { this.penalty += this.cfg.missPenalty; return false; }
+    if (!hit) {
+      this.penalty += this.cfg.missPenalty;
+      return false;
+    }
     if (this.distractors.includes(hit.object)) {
       this.distractorHits++;
       this.penalty += DISTRACTOR_PENALTY;
@@ -130,8 +150,14 @@ export class FlickMode extends Mode {
 
   metrics() {
     return {
-      score: this.score, accuracy: this.accuracy, hits: this.hits, shots: this.shots, avgKillMs: avg(this.killTimes),
-      expired: this.expired, distractorHits: this.distractorHits, penalty: this.penalty,
+      score: this.score,
+      accuracy: this.accuracy,
+      hits: this.hits,
+      shots: this.shots,
+      avgKillMs: avg(this.killTimes),
+      expired: this.expired,
+      distractorHits: this.distractorHits,
+      penalty: this.penalty,
     };
   }
 

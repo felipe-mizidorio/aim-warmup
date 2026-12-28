@@ -5,8 +5,14 @@ const layers = new WeakMap(); // helper canvas per target canvas
 
 function layerFor(canvas) {
   let c = layers.get(canvas);
-  if (!c) { c = document.createElement('canvas'); layers.set(canvas, c); }
-  if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+  if (!c) {
+    c = document.createElement('canvas');
+    layers.set(canvas, c);
+  }
+  if (c.width !== canvas.width || c.height !== canvas.height) {
+    c.width = canvas.width;
+    c.height = canvas.height;
+  }
   const g = c.getContext('2d');
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, c.width, c.height);
@@ -20,7 +26,8 @@ function strokeShape(g, shape, cx, cy, width) {
     g.arc(cx, cy, shape.r, 0, Math.PI * 2);
   } else if (shape.kind === 'square') {
     g.rect(cx - shape.r, cy - shape.r, shape.r * 2, shape.r * 2);
-  } else { // 'arcs': four arcs in the directions of the cross
+  } else {
+    // 'arcs': four arcs in the directions of the cross
     const half = (25 * Math.PI) / 180;
     for (let k = 0; k < 4; k++) {
       const mid = (k * Math.PI) / 2;
@@ -57,8 +64,14 @@ export function drawCrosshair(ctx, spec, cx, cy, viewportHeightPx, valorantHeigh
 
   // 2) Crosshair: one layer per opacity, so overlapping parts do not get stronger.
   const groups = new Map();
-  for (const f of L.fills) { if (!groups.has(f.alpha)) groups.set(f.alpha, []); groups.get(f.alpha).push(f); }
-  for (const s of L.shapes) { if (!groups.has(s.alpha)) groups.set(s.alpha, []); groups.get(s.alpha).push(s); }
+  for (const f of L.fills) {
+    if (!groups.has(f.alpha)) groups.set(f.alpha, []);
+    groups.get(f.alpha).push(f);
+  }
+  for (const s of L.shapes) {
+    if (!groups.has(s.alpha)) groups.set(s.alpha, []);
+    groups.get(s.alpha).push(s);
+  }
   for (const [alpha, items] of groups) {
     const [c, g] = layerFor(ctx.canvas);
     g.fillStyle = g.strokeStyle = rgb(spec.color);

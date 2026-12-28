@@ -14,22 +14,30 @@ const MAX_SESSIONS = 1000;
 
 export const MODE_METRICS = {
   flick: {
-    label: 'Alvos por minuto', unit: '/min', higherIsBetter: true,
+    label: 'Alvos por minuto',
+    unit: '/min',
+    higherIsBetter: true,
     value: (s) => (s.metrics.hits ?? 0) / (s.seconds / 60),
     format: (v) => v.toFixed(1),
   },
   tracking: {
-    label: 'Tempo na mira', unit: '%', higherIsBetter: true,
+    label: 'Tempo na mira',
+    unit: '%',
+    higherIsBetter: true,
     value: (s) => (s.metrics.accuracy == null ? null : s.metrics.accuracy * 100),
     format: (v) => v.toFixed(1),
   },
   headshot: {
-    label: 'Headshots por minuto', unit: '/min', higherIsBetter: true,
+    label: 'Headshots por minuto',
+    unit: '/min',
+    higherIsBetter: true,
     value: (s) => (s.metrics.headshots ?? 0) / (s.seconds / 60),
     format: (v) => v.toFixed(1),
   },
   reaction: {
-    label: 'Tempo de reação médio', unit: ' ms', higherIsBetter: false,
+    label: 'Tempo de reação médio',
+    unit: ' ms',
+    higherIsBetter: false,
     value: (s) => s.metrics.avgReactionMs ?? null,
     format: (v) => Math.round(v).toString(),
   },
@@ -71,7 +79,14 @@ export function stepsForMode(history, key, level) {
       if (step.key !== key) continue;
       const value = m.value(step);
       if (value == null || !Number.isFinite(value)) continue;
-      out.push({ date: session.date, game: session.game, kind: session.kind, level: sessionLevel(session), value, step });
+      out.push({
+        date: session.date,
+        game: session.game,
+        kind: session.kind,
+        level: sessionLevel(session),
+        value,
+        step,
+      });
     }
   }
   return out;
@@ -102,5 +117,5 @@ export function compareStep(previousHistory, step, level) {
   if (!prev.count) return { value, isRecord: false, first: true, vsAvg: null };
   const isRecord = m.higherIsBetter ? value > prev.best : value < prev.best;
   const diff = prev.recentAvg ? (value - prev.recentAvg) / prev.recentAvg : null;
-  return { value, isRecord, first: false, vsAvg: diff == null ? null : (m.higherIsBetter ? diff : -diff) };
+  return { value, isRecord, first: false, vsAvg: diff == null ? null : m.higherIsBetter ? diff : -diff };
 }

@@ -8,8 +8,12 @@ const HISTORY_KEY = 'aim-warmup:history';
 function fakeStorage(data = {}) {
   return {
     getItem: (k) => data[k] ?? null,
-    setItem: (k, v) => { data[k] = v; },
-    removeItem: (k) => { delete data[k]; },
+    setItem: (k, v) => {
+      data[k] = v;
+    },
+    removeItem: (k) => {
+      delete data[k];
+    },
   };
 }
 
@@ -46,7 +50,10 @@ test('metrics and records', async (t) => {
 
   await t.test('targets per minute do not depend on the duration', () => {
     const points = stepsForMode(history, 'flick');
-    assert.deepEqual(points.map((p) => p.value), [60, 60]);
+    assert.deepEqual(
+      points.map((p) => p.value),
+      [60, 60],
+    );
     const { best, recentAvg } = summarize(points, 'flick');
     assert.deepEqual([best, recentAvg], [60, 60]);
   });

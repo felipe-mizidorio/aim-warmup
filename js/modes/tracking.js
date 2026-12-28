@@ -28,14 +28,15 @@ export class TrackingMode extends Mode {
     super.start(scene);
     this.target.position.set(0, 0.6, WALL_Z);
     this.group.add(this.target);
-    this.vx = 0; this.vy = 0;
+    this.vx = 0;
+    this.vy = 0;
     this.newDirection();
   }
 
   newDirection() {
     const { speed: s, turnEvery, vy } = this.cfg;
     const speed = THREE.MathUtils.randFloat(s.min, s.max);
-    const dir = this.vx > 0 ? -1 : this.vx < 0 ? 1 : (Math.random() < 0.5 ? -1 : 1);
+    const dir = this.vx > 0 ? -1 : this.vx < 0 ? 1 : Math.random() < 0.5 ? -1 : 1;
     // Usually flips sides; sometimes keeps going, so it does not become predictable.
     const sign = Math.random() < 0.75 ? dir : -dir;
     this.vx = sign * speed;
@@ -49,8 +50,14 @@ export class TrackingMode extends Mode {
     const p = this.target.position;
     p.x += this.vx * dt;
     p.y += this.vy * dt;
-    if (p.x < AREA.xMin || p.x > AREA.xMax) { p.x = THREE.MathUtils.clamp(p.x, AREA.xMin, AREA.xMax); this.vx *= -1; }
-    if (p.y < AREA.yMin || p.y > AREA.yMax) { p.y = THREE.MathUtils.clamp(p.y, AREA.yMin, AREA.yMax); this.vy *= -1; }
+    if (p.x < AREA.xMin || p.x > AREA.xMax) {
+      p.x = THREE.MathUtils.clamp(p.x, AREA.xMin, AREA.xMax);
+      this.vx *= -1;
+    }
+    if (p.y < AREA.yMin || p.y > AREA.yMax) {
+      p.y = THREE.MathUtils.clamp(p.y, AREA.yMin, AREA.yMax);
+      this.vy *= -1;
+    }
     this.target.updateMatrixWorld();
 
     const on = ctx.aimRay().intersectObject(this.target, false).length > 0;
@@ -59,10 +66,17 @@ export class TrackingMode extends Mode {
     if (on) this.onTime += dt;
   }
 
-  shoot() { this.lastShot = 'none'; return false; } // tracking does not depend on clicks (and makes no sound)
+  shoot() {
+    this.lastShot = 'none';
+    return false;
+  } // tracking does not depend on clicks (and makes no sound)
 
-  get score() { return Math.round(this.onTime * 100); }
-  get accuracy() { return this.totalTime ? this.onTime / this.totalTime : null; }
+  get score() {
+    return Math.round(this.onTime * 100);
+  }
+  get accuracy() {
+    return this.totalTime ? this.onTime / this.totalTime : null;
+  }
 
   results() {
     return {
@@ -72,5 +86,7 @@ export class TrackingMode extends Mode {
     };
   }
 
-  metrics() { return { score: this.score, accuracy: this.accuracy, onTimeS: this.onTime }; }
+  metrics() {
+    return { score: this.score, accuracy: this.accuracy, onTimeS: this.onTime };
+  }
 }

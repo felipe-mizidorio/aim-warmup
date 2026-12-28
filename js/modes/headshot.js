@@ -12,7 +12,7 @@ const BODY_R = 0.38;
 const BODY_H = 2.5; // reaches close to the floor (y = -3)
 const DIST = { min: 9, max: 16 };
 const MAX_YAW = THREE.MathUtils.degToRad(50); // keeps the dummy inside the room
-const RESPAWN_DELAY = 0.25;               // seconds
+const RESPAWN_DELAY = 0.25; // seconds
 
 export class HeadshotMode extends Mode {
   constructor(cfg) {
@@ -88,12 +88,16 @@ export class HeadshotMode extends Mode {
     if (this.cfg.move) {
       if (this.cfg.move.turn) {
         this.turnIn -= dt;
-        if (this.turnIn <= 0) { this.vel.negate(); this.turnIn = THREE.MathUtils.randFloat(0.35, 1.0); }
+        if (this.turnIn <= 0) {
+          this.vel.negate();
+          this.turnIn = THREE.MathUtils.randFloat(0.35, 1.0);
+        }
       }
       const pos = this.dummy.position;
       const cam = ctx.camera.position;
       const yawOf = (x, z) => Math.abs(Math.atan2(-(x - cam.x), -(z - cam.z)));
-      const nx = pos.x + this.vel.x * dt, nz = pos.z + this.vel.z * dt;
+      const nx = pos.x + this.vel.x * dt,
+        nz = pos.z + this.vel.z * dt;
       // Keep it inside the room: past the maximum angle, turn back.
       if (yawOf(nx, nz) > MAX_YAW && yawOf(nx, nz) > yawOf(pos.x, pos.z)) this.vel.negate();
       else pos.set(nx, pos.y, nz);
@@ -105,7 +109,10 @@ export class HeadshotMode extends Mode {
     this.shots++;
     if (!this.dummy || this.respawnIn > 0) return false;
     const hit = raycaster.intersectObjects(this.parts, false)[0];
-    if (!hit) { this.penalty += this.cfg.missPenalty; return false; }
+    if (!hit) {
+      this.penalty += this.cfg.missPenalty;
+      return false;
+    }
     if (hit.object.userData.part === 'body') {
       this.bodyShots++;
       this.penalty += this.cfg.missPenalty;
@@ -137,9 +144,14 @@ export class HeadshotMode extends Mode {
 
   metrics() {
     return {
-      score: this.score, accuracy: this.accuracy, headshots: this.hits,
-      bodyShots: this.bodyShots, shots: this.shots, avgKillMs: avg(this.killTimes),
-      expired: this.expired, penalty: this.penalty,
+      score: this.score,
+      accuracy: this.accuracy,
+      headshots: this.hits,
+      bodyShots: this.bodyShots,
+      shots: this.shots,
+      avgKillMs: avg(this.killTimes),
+      expired: this.expired,
+      penalty: this.penalty,
     };
   }
 }

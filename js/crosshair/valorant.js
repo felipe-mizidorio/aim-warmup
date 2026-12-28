@@ -16,19 +16,38 @@
 
 const COLORS = [
   [255, 255, 255], // 0 white
-  [0, 255, 0],     // 1 green
-  [127, 255, 0],   // 2 yellow green
-  [223, 255, 0],   // 3 green yellow
-  [255, 255, 0],   // 4 yellow
-  [0, 255, 255],   // 5 cyan
-  [255, 0, 255],   // 6 pink
-  [255, 0, 0],     // 7 red
+  [0, 255, 0], // 1 green
+  [127, 255, 0], // 2 yellow green
+  [223, 255, 0], // 3 green yellow
+  [255, 255, 0], // 4 yellow
+  [0, 255, 255], // 5 cyan
+  [255, 0, 255], // 6 pink
+  [255, 0, 0], // 7 red
 ];
 
 const DEFAULTS = {
-  c: 0, u: null, h: 1, t: 1, o: 0.5, d: 0, z: 2, a: 1,
-  '0b': 1, '0t': 2, '0l': 6, '0v': null, '0g': 0, '0o': 3, '0a': 0.8,
-  '1b': 1, '1t': 2, '1l': 2, '1v': null, '1g': 0, '1o': 10, '1a': 0.35,
+  c: 0,
+  u: null,
+  h: 1,
+  t: 1,
+  o: 0.5,
+  d: 0,
+  z: 2,
+  a: 1,
+  '0b': 1,
+  '0t': 2,
+  '0l': 6,
+  '0v': null,
+  '0g': 0,
+  '0o': 3,
+  '0a': 0.8,
+  '1b': 1,
+  '1t': 2,
+  '1l': 2,
+  '1v': null,
+  '1g': 0,
+  '1o': 10,
+  '1a': 0.35,
 };
 
 const SECTIONS = new Set(['P', 'A', 'S']);
@@ -36,15 +55,26 @@ const INVALID = 'Código do Valorant inválido.';
 
 /** Parses a Valorant crosshair code into the common crosshair model. */
 export function parseValorant(code) {
-  const parts = String(code).trim().replace(/^["']|["']$/g, '').trim().split(';');
+  const parts = String(code)
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim()
+    .split(';');
   if (parts[0] !== '0') throw new Error(INVALID);
 
   const v = { ...DEFAULTS };
   let section = null;
-  for (let i = 1; i < parts.length; ) {
+  for (let i = 1; i < parts.length;) {
     const key = parts[i];
-    if (key === '') { i++; continue; } // trailing ";"
-    if (SECTIONS.has(key)) { section = key; i++; continue; }
+    if (key === '') {
+      i++;
+      continue;
+    } // trailing ";"
+    if (SECTIONS.has(key)) {
+      section = key;
+      i++;
+      continue;
+    }
     if (i + 1 >= parts.length) throw new Error(INVALID);
     const raw = parts[i + 1];
     i += 2;

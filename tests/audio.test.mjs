@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  normalizeSound, comboSemitones, semitoneFactor, gainFor, SOUND_DEFAULTS, COMBO_SCALE, COMBO_TOP,
+  normalizeSound,
+  comboSemitones,
+  semitoneFactor,
+  gainFor,
+  SOUND_DEFAULTS,
+  COMBO_SCALE,
+  COMBO_TOP,
 } from '../js/audio.js';
 
 const near = (x, y) => Math.abs(x - y) < 1e-9;
@@ -48,7 +54,10 @@ test('hit combo', async (t) => {
     assert.equal(distinct.size, COMBO_TOP.length);
   });
   await t.test('a random value at the upper limit does not repeat the note', () => {
-    assert.notEqual(comboSemitones(50, 12, () => 0.999), 12);
+    assert.notEqual(
+      comboSemitones(50, 12, () => 0.999),
+      12,
+    );
   });
 });
 

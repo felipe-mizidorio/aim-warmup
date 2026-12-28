@@ -9,10 +9,31 @@ import { encodeCrosshair } from '../vendor/csgo-sharecode/index.js';
 const CS2_EXAMPLE = 'CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRe';
 
 const CS2_BASE = {
-  format: 'cs2-v1', style: 4, followRecoil: false, centerDotEnabled: false, tStyleEnabled: true, outlineMode: 2,
-  red: 0, green: 255, blue: 0, alpha: 128, outlineRed: 10, outlineGreen: 20, outlineBlue: 30, outlineAlpha: 255,
-  gap: -2, length: 8, thickness: 2, dynamicSpreadLimit: 64, splitDistance: 3, innerSplitAlpha: 1,
-  outerSplitAlpha: 0.5, splitSizeRatio: 0.3, screenHeight: 1080, scopeDotScale: 1, scopeDotUseCrosshairColor: false,
+  format: 'cs2-v1',
+  style: 4,
+  followRecoil: false,
+  centerDotEnabled: false,
+  tStyleEnabled: true,
+  outlineMode: 2,
+  red: 0,
+  green: 255,
+  blue: 0,
+  alpha: 128,
+  outlineRed: 10,
+  outlineGreen: 20,
+  outlineBlue: 30,
+  outlineAlpha: 255,
+  gap: -2,
+  length: 8,
+  thickness: 2,
+  dynamicSpreadLimit: 64,
+  splitDistance: 3,
+  innerSplitAlpha: 1,
+  outerSplitAlpha: 0.5,
+  splitSizeRatio: 0.3,
+  screenHeight: 1080,
+  scopeDotScale: 1,
+  scopeDotUseCrosshairColor: false,
 };
 const cs2 = (changes = {}) => parseCs2(encodeCrosshair({ ...CS2_BASE, ...changes }));
 const rightBar = (l) => l.fills.find((f) => f.x > 0 && f.h <= f.w);
@@ -150,6 +171,9 @@ test('layout of CS2 crosshairs', async (t) => {
   });
   await t.test('circle style becomes a ring', () => {
     const { shapes } = layout(cs2({ style: 3 }), 1080, 1080);
-    assert.deepEqual(shapes.map((s) => s.kind), ['ring']);
+    assert.deepEqual(
+      shapes.map((s) => s.kind),
+      ['ring'],
+    );
   });
 });

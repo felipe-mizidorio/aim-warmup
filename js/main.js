@@ -12,16 +12,18 @@ import { Sound } from './audio.js';
 import { LEVELS, levelKey, levelParams } from './difficulty.js';
 
 const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
-const ROUND_SECONDS = 60;            // a single mode
+const ROUND_SECONDS = 60; // a single mode
 const ROUTINE = ['flick', 'tracking', 'headshot', 'reaction'];
-const ROUTINE_STEP_SECONDS = 75;     // 4 × 75 s = 5 min warm-up
-const INTERLUDE_SECONDS = 3;         // countdown between routine steps
+const ROUTINE_STEP_SECONDS = 75; // 4 × 75 s = 5 min warm-up
+const INTERLUDE_SECONDS = 3; // countdown between routine steps
 const $ = (id) => document.getElementById(id);
 
 // ---------- Settings (saved in the browser) ----------
 const SETTINGS_KEY = 'aim-warmup:settings';
-const settings = Object.assign({ game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
-  JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
+const settings = Object.assign(
+  { game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
+  JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'),
+);
 settings.level = levelKey(settings.level);
 
 function readSettings() {
@@ -69,7 +71,9 @@ try {
   settings.crosshairCode = ''; // broken saved code: fall back to the default crosshair
 }
 
-function currentSpec() { return crosshairSpec || defaultSpec(window.innerHeight); }
+function currentSpec() {
+  return crosshairSpec || defaultSpec(window.innerHeight);
+}
 
 function paintCrosshair(target, cssW, cssH) {
   const dpr = window.devicePixelRatio || 1;
@@ -78,8 +82,14 @@ function paintCrosshair(target, cssW, cssH) {
   const g = target.getContext('2d');
   g.clearRect(0, 0, target.width, target.height);
   // Scale reference: game window height in device pixels (also for the preview).
-  drawCrosshair(g, currentSpec(), Math.floor(target.width / 2), Math.floor(target.height / 2),
-    window.innerHeight * dpr, settings.valorantHeight);
+  drawCrosshair(
+    g,
+    currentSpec(),
+    Math.floor(target.width / 2),
+    Math.floor(target.height / 2),
+    window.innerHeight * dpr,
+    settings.valorantHeight,
+  );
 }
 
 function renderCrosshairs() {
@@ -98,9 +108,13 @@ function describeCrosshair() {
   $('xhair-summary').textContent = { cs2: 'do CS2', valorant: 'do Valorant' }[crosshairSpec?.game] || 'padrão';
   if (!crosshairSpec) return crosshairStatus('Usando a mira padrão.');
   if (crosshairSpec.game === 'cs2') {
-    return crosshairStatus(`Mira do CS2 importada. Ela mantém a proporção da tela (código feito para ${crosshairSpec.refHeight} px de altura).`);
+    return crosshairStatus(
+      `Mira do CS2 importada. Ela mantém a proporção da tela (código feito para ${crosshairSpec.refHeight} px de altura).`,
+    );
   }
-  crosshairStatus('Mira do Valorant importada. Escolha a resolução que você usa lá: o Valorant não aumenta a mira em telas maiores.');
+  crosshairStatus(
+    'Mira do Valorant importada. Escolha a resolução que você usa lá: o Valorant não aumenta a mira em telas maiores.',
+  );
 }
 
 function applyCrosshairCode() {
@@ -124,7 +138,10 @@ function applyCrosshairCode() {
 
 $('cfg-xhair').value = settings.crosshairCode;
 $('cfg-valres').value = String(settings.valorantHeight);
-if ($('cfg-valres').value === '') { settings.valorantHeight = 1080; $('cfg-valres').value = '1080'; }
+if ($('cfg-valres').value === '') {
+  settings.valorantHeight = 1080;
+  $('cfg-valres').value = '1080';
+}
 $('cfg-xhair').addEventListener('input', applyCrosshairCode);
 $('cfg-valres').addEventListener('change', () => {
   settings.valorantHeight = parseInt($('cfg-valres').value, 10) || 1080;
@@ -132,7 +149,10 @@ $('cfg-valres').addEventListener('change', () => {
   renderCrosshairs();
 });
 $('xhair-box').addEventListener('toggle', renderCrosshairs); // the preview only has a size while the section is open
-$('btn-xhair-reset').addEventListener('click', () => { $('cfg-xhair').value = ''; applyCrosshairCode(); });
+$('btn-xhair-reset').addEventListener('click', () => {
+  $('cfg-xhair').value = '';
+  applyCrosshairCode();
+});
 describeCrosshair();
 
 // ---------- Sound ----------
@@ -164,8 +184,28 @@ $('cfg-snd-hit').addEventListener('change', () => saveSound({ hit: $('cfg-snd-hi
 $('btn-sound-test').addEventListener('click', () => {
   sound.unlock();
   // Sample: shot + rising hits (combo), a headshot and a miss.
-  const demo = [() => { sound.shot(); sound.hit(1); }, () => { sound.shot(); sound.hit(2); }, () => { sound.shot(); sound.hit(3); },
-    () => { sound.shot(); sound.headshot(4); }, () => { sound.shot(); sound.miss(); }];
+  const demo = [
+    () => {
+      sound.shot();
+      sound.hit(1);
+    },
+    () => {
+      sound.shot();
+      sound.hit(2);
+    },
+    () => {
+      sound.shot();
+      sound.hit(3);
+    },
+    () => {
+      sound.shot();
+      sound.headshot(4);
+    },
+    () => {
+      sound.shot();
+      sound.miss();
+    },
+  ];
   demo.forEach((play, i) => setTimeout(play, i * 220));
 });
 // M toggles the sound, even while playing.
@@ -203,7 +243,8 @@ function buildRoom() {
 buildRoom();
 
 function resize() {
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = window.innerWidth,
+    h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -213,7 +254,8 @@ window.addEventListener('resize', resize);
 resize();
 
 // ---------- Mouse ----------
-let yaw = 0, pitch = 0;
+let yaw = 0,
+  pitch = 0;
 const MAX_PITCH = THREE.MathUtils.degToRad(89);
 let rawInput = false;
 let testMode = false;
@@ -233,7 +275,11 @@ async function lockPointer() {
     rawInput = true;
   } catch {
     rawInput = false;
-    try { await canvas.requestPointerLock(); } catch { /* no pointer lock (e.g. test browser) */ }
+    try {
+      await canvas.requestPointerLock();
+    } catch {
+      /* no pointer lock (e.g. test browser) */
+    }
   }
   $('raw-warning').hidden = rawInput;
 }
@@ -247,22 +293,27 @@ document.addEventListener('pointerlockchange', () => {
 // routine, which chains the 4 modes without releasing the mouse in between.
 let state = 'menu'; // menu | playing | interlude | paused | results | progress
 let mode = null;
-let queue = [];     // remaining steps: [{ key, seconds }]
-let done = [];      // results of finished steps: [{ name, results, metrics }]
+let queue = []; // remaining steps: [{ key, seconds }]
+let done = []; // results of finished steps: [{ name, results, metrics }]
 let timeLeft = 0;
 let interludeLeft = 0;
 let pausedFrom = 'playing';
 let currentStep = null;
 let sessionKind = 'flick';
-let streak = 0;        // consecutive hits (the hit pitch rises with each one)
-let lastBeep = 0;      // last countdown number that already beeped
+let streak = 0; // consecutive hits (the hit pitch rises with each one)
+let lastBeep = 0; // last countdown number that already beeped
 const raycaster = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
 
 const ctx = {
   camera,
-  aimRay() { raycaster.setFromCamera(CENTER, camera); return raycaster; },
-  message(text) { $('center-msg').textContent = text; },
+  aimRay() {
+    raycaster.setFromCamera(CENTER, camera);
+    return raycaster;
+  },
+  message(text) {
+    $('center-msg').textContent = text;
+  },
 };
 
 function show(panelId) {
@@ -284,14 +335,18 @@ function startSession() {
   queue = buildQueue(sessionKind);
   done = [];
   sound.unlock(); // browsers only allow audio from within a click
-  yaw = 0; pitch = THREE.MathUtils.degToRad(2);
+  yaw = 0;
+  pitch = THREE.MathUtils.degToRad(2);
   show(null);
   lockPointer();
   nextStep();
 }
 
 function nextStep() {
-  if (mode) { mode.dispose(scene); mode = null; }
+  if (mode) {
+    mode.dispose(scene);
+    mode = null;
+  }
   const step = queue.shift();
   currentStep = step;
   mode = new MODES[step.key](levelParams(settings.level, step.key));
@@ -317,18 +372,36 @@ function beginStep() {
 }
 
 function endStep() {
-  done.push({ key: currentStep.key, name: mode.name, seconds: currentStep.seconds, results: mode.results(), metrics: mode.metrics() });
+  done.push({
+    key: currentStep.key,
+    name: mode.name,
+    seconds: currentStep.seconds,
+    results: mode.results(),
+    metrics: mode.metrics(),
+  });
   ctx.message('');
-  if (queue.length) nextStep(); else finish();
+  if (queue.length) nextStep();
+  else finish();
 }
 
-function pause() { pausedFrom = state; state = 'paused'; show('pause'); }
-function resume() { state = pausedFrom; show(null); lockPointer(); }
+function pause() {
+  pausedFrom = state;
+  state = 'paused';
+  show('pause');
+}
+function resume() {
+  state = pausedFrom;
+  show(null);
+  lockPointer();
+}
 
 function finish() {
   state = 'results';
   sound.end();
-  if (mode) { mode.dispose(scene); mode = null; }
+  if (mode) {
+    mode.dispose(scene);
+    mode = null;
+  }
   if (document.pointerLockElement) document.exitPointerLock();
   // Compare with the previous history first, then save this session.
   const previous = loadHistory();
@@ -353,7 +426,8 @@ function finish() {
     }
   });
   const level = LEVELS[settings.level].label;
-  $('results-title').textContent = done.length > 1 ? `Aquecimento concluído (${level})` : `Resultado: ${done[0].name} (${level})`;
+  $('results-title').textContent =
+    done.length > 1 ? `Aquecimento concluído (${level})` : `Resultado: ${done[0].name} (${level})`;
   show('results');
 }
 
@@ -362,7 +436,8 @@ function compareBadge(key, c) {
   const m = MODE_METRICS[key];
   const value = `${m.format(c.value)}${m.unit}`;
   if (c.first) return `<dt class="badge">${m.label}: ${value}</dt><dd class="badge">primeira vez neste nível</dd>`;
-  if (c.isRecord) return `<dt class="badge record">🏆 Novo recorde: ${m.label}</dt><dd class="badge record">${value}</dd>`;
+  if (c.isRecord)
+    return `<dt class="badge record">🏆 Novo recorde: ${m.label}</dt><dd class="badge record">${value}</dd>`;
   if (c.vsAvg == null) return '';
   const pctTxt = `${c.vsAvg >= 0 ? '+' : '−'}${Math.abs(c.vsAvg * 100).toFixed(0)}%`;
   const cls = c.vsAvg >= 0 ? 'up' : 'down';
@@ -378,7 +453,10 @@ function showProgress() {
 function toMenu() {
   state = 'menu';
   ctx.message('');
-  if (mode) { mode.dispose(scene); mode = null; }
+  if (mode) {
+    mode.dispose(scene);
+    mode = null;
+  }
   show('menu');
 }
 
@@ -395,7 +473,8 @@ function playShotSound(kind) {
   sound.shot();
   if (kind === 'hit' || kind === 'head') {
     streak++;
-    if (kind === 'head') sound.headshot(streak); else sound.hit(streak);
+    if (kind === 'head') sound.headshot(streak);
+    else sound.hit(streak);
     return;
   }
   streak = 0;
@@ -407,10 +486,15 @@ function playShotSound(kind) {
 /** Beeps once per countdown number (3, 2, 1). */
 function countdownBeep(secondsLeft) {
   const n = Math.ceil(secondsLeft);
-  if (n >= 1 && n <= 3 && n !== lastBeep) { lastBeep = n; sound.beep(); }
+  if (n >= 1 && n <= 3 && n !== lastBeep) {
+    lastBeep = n;
+    sound.beep();
+  }
 }
 
-canvas.addEventListener('mousedown', (e) => { if (e.button === 0) shoot(); });
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 0) shoot();
+});
 $('btn-start').addEventListener('click', startSession);
 $('btn-again').addEventListener('click', startSession);
 $('btn-resume').addEventListener('click', resume);
@@ -448,13 +532,31 @@ frame();
 
 // Hook for automated tests.
 window.__aim = {
-  get state() { return state; },
-  get mode() { return mode; },
-  camera, ctx, startSession, shoot, endStep, showProgress, sound,
-  get streak() { return streak; },
-  get level() { return settings.level; },
-  skipInterlude() { if (state === 'interlude') interludeLeft = 0; },
-  enableTestMode() { testMode = true; },
+  get state() {
+    return state;
+  },
+  get mode() {
+    return mode;
+  },
+  camera,
+  ctx,
+  startSession,
+  shoot,
+  endStep,
+  showProgress,
+  sound,
+  get streak() {
+    return streak;
+  },
+  get level() {
+    return settings.level;
+  },
+  skipInterlude() {
+    if (state === 'interlude') interludeLeft = 0;
+  },
+  enableTestMode() {
+    testMode = true;
+  },
   aimAt(v) {
     const d = new THREE.Vector3().subVectors(v, camera.position).normalize();
     yaw = Math.atan2(-d.x, -d.z);

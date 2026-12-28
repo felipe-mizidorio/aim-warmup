@@ -1,195 +1,223 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Aim Warm-up</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="css/style.css" />
-  <script type="importmap">
-    { "imports": { "three": "./vendor/three.module.min.js" } }
-  </script>
-</head>
-<body>
-  <canvas id="view"></canvas>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Aim Warm-up</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
 
-  <canvas id="crosshair" aria-hidden="true"></canvas>
+    <canvas id="crosshair" aria-hidden="true"></canvas>
 
-  <div id="center-msg" aria-live="polite"></div>
+    <div id="center-msg" aria-live="polite"></div>
 
-  <div id="hud" class="hidden">
-    <span id="hud-mode"></span>
-    <span>Tempo <b id="hud-time">60</b>s</span>
-    <span>Pontos <b id="hud-score">0</b></span>
-    <span>Precisão <b id="hud-acc">–</b></span>
-  </div>
+    <div id="hud" class="hidden">
+      <span id="hud-mode"></span>
+      <span>Tempo <b id="hud-time">60</b>s</span>
+      <span>Pontos <b id="hud-score">0</b></span>
+      <span>Precisão <b id="hud-acc">–</b></span>
+    </div>
 
-  <!-- Start menu / settings -->
-  <section id="menu" class="panel">
-    <h1>Aim Warm-up</h1>
-    <p class="sub">Aquecimento de mira para CS2 e Valorant</p>
+    <!-- Start menu / settings -->
+    <section id="menu" class="panel">
+      <h1>Aim Warm-up</h1>
+      <p class="sub">Aquecimento de mira para CS2 e Valorant</p>
 
-    <fieldset>
-      <legend>Sensibilidade</legend>
-      <label>Jogo
-        <select id="cfg-game">
-          <option value="cs2">Counter-Strike 2</option>
-          <option value="valorant">Valorant</option>
-        </select>
-      </label>
-      <label>Sensibilidade no jogo
-        <input id="cfg-sens" type="number" step="0.001" min="0.01" />
-      </label>
-      <label>DPI do mouse <small>(só para calcular cm/360°)</small>
-        <input id="cfg-dpi" type="number" step="50" min="100" />
-      </label>
-      <p class="info" id="cfg-info"></p>
-    </fieldset>
+      <fieldset>
+        <legend>Sensibilidade</legend>
+        <label
+          >Jogo
+          <select id="cfg-game">
+            <option value="cs2">Counter-Strike 2</option>
+            <option value="valorant">Valorant</option>
+          </select>
+        </label>
+        <label
+          >Sensibilidade no jogo
+          <input id="cfg-sens" type="number" step="0.001" min="0.01" />
+        </label>
+        <label
+          >DPI do mouse <small>(só para calcular cm/360°)</small>
+          <input id="cfg-dpi" type="number" step="50" min="100" />
+        </label>
+        <p class="info" id="cfg-info"></p>
+      </fieldset>
 
-    <details id="xhair-box" class="box">
-      <summary>Mira: <b id="xhair-summary">padrão</b></summary>
-      <label>Código da mira <small>(CS2 ou Valorant; vazio = mira padrão)</small>
-        <input id="cfg-xhair" type="text" spellcheck="false" autocomplete="off" placeholder="CS…  ou  0;P;…" />
-      </label>
-      <label id="cfg-valres-wrap" hidden>Resolução que você usa no Valorant
-        <select id="cfg-valres">
-          <option value="720">1280 × 720</option>
-          <option value="768">1366 × 768</option>
-          <option value="900">1600 × 900</option>
-          <option value="960">1280 × 960 (4:3)</option>
-          <option value="1024">1280 × 1024 (5:4)</option>
-          <option value="1050">1680 × 1050</option>
-          <option value="1080">1920 × 1080</option>
-          <option value="1200">1920 × 1200</option>
-          <option value="1440">2560 × 1440</option>
-          <option value="1600">2560 × 1600</option>
-          <option value="2160">3840 × 2160</option>
-        </select>
-      </label>
-      <div class="xhair-row">
-        <canvas id="xhair-preview" aria-label="Prévia da mira"></canvas>
-        <div>
-          <p class="info" id="cfg-xhair-info"></p>
-          <button id="btn-xhair-reset" class="secondary small" type="button">Mira padrão</button>
+      <details id="xhair-box" class="box">
+        <summary>Mira: <b id="xhair-summary">padrão</b></summary>
+        <label
+          >Código da mira <small>(CS2 ou Valorant; vazio = mira padrão)</small>
+          <input id="cfg-xhair" type="text" spellcheck="false" autocomplete="off" placeholder="CS…  ou  0;P;…" />
+        </label>
+        <label id="cfg-valres-wrap" hidden
+          >Resolução que você usa no Valorant
+          <select id="cfg-valres">
+            <option value="720">1280 × 720</option>
+            <option value="768">1366 × 768</option>
+            <option value="900">1600 × 900</option>
+            <option value="960">1280 × 960 (4:3)</option>
+            <option value="1024">1280 × 1024 (5:4)</option>
+            <option value="1050">1680 × 1050</option>
+            <option value="1080">1920 × 1080</option>
+            <option value="1200">1920 × 1200</option>
+            <option value="1440">2560 × 1440</option>
+            <option value="1600">2560 × 1600</option>
+            <option value="2160">3840 × 2160</option>
+          </select>
+        </label>
+        <div class="xhair-row">
+          <canvas id="xhair-preview" aria-label="Prévia da mira"></canvas>
+          <div>
+            <p class="info" id="cfg-xhair-info"></p>
+            <button id="btn-xhair-reset" class="secondary small" type="button">Mira padrão</button>
+          </div>
         </div>
+      </details>
+
+      <details id="sound-box" class="box">
+        <summary>Som: <b id="sound-summary">60%</b></summary>
+        <label
+          >Volume <b id="cfg-volume-txt" class="vol-txt">60%</b>
+          <input id="cfg-volume" type="range" min="0" max="100" step="1" />
+        </label>
+        <label class="check"
+          ><input id="cfg-mute" type="checkbox" /> Sem som
+          <small>(atalho: <kbd>M</kbd>, também durante o jogo)</small></label
+        >
+        <label class="check"><input id="cfg-snd-shot" type="checkbox" /> Som do tiro</label>
+        <label class="check"
+          ><input id="cfg-snd-hit" type="checkbox" /> Sons de acerto e erro
+          <small>(inclui headshot e combo)</small></label
+        >
+        <p class="info">Contagem regressiva e fim da partida tocam sempre que o som estiver ligado.</p>
+        <button id="btn-sound-test" class="secondary small" type="button">Testar som</button>
+      </details>
+
+      <fieldset>
+        <legend>Dificuldade</legend>
+        <div class="levels" role="radiogroup" aria-label="Nível de dificuldade">
+          <label><input type="radio" name="level" value="easy" /><span>Fácil</span></label>
+          <label><input type="radio" name="level" value="medium" /><span>Médio</span></label>
+          <label><input type="radio" name="level" value="hard" /><span>Difícil</span></label>
+          <label><input type="radio" name="level" value="insane" /><span>Insano</span></label>
+        </div>
+        <p class="info" id="level-info"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Modo</legend>
+        <label
+          ><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em
+          sequência)</label
+        >
+        <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
+        <label
+          ><input type="radio" name="mode" value="tracking" /> Tracking: mantenha a mira no alvo em movimento</label
+        >
+        <label><input type="radio" name="mode" value="headshot" /> Headshot: microajustes até a cabeça</label>
+        <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
+      </fieldset>
+
+      <p class="hint error" id="load-error" hidden></p>
+      <button id="btn-start">Começar</button>
+      <button id="btn-progress" class="secondary">Ver progresso</button>
+      <p class="hint">
+        Clique para atirar (no Tracking basta manter a mira no alvo). Cada modo sozinho dura 60 s. <kbd>Esc</kbd> pausa.
+      </p>
+      <p class="hint warn" id="raw-warning" hidden>
+        Seu navegador não liberou o movimento "cru" do mouse. Para a sensibilidade bater, deixe a sensibilidade do
+        Windows em 6/11 e desligue "Aumentar precisão do ponteiro".
+      </p>
+    </section>
+
+    <!-- Pause -->
+    <section id="pause" class="panel hidden">
+      <h2>Pausado</h2>
+      <button id="btn-resume">Continuar</button>
+      <button id="btn-quit" class="secondary">Voltar ao menu</button>
+    </section>
+
+    <!-- Results -->
+    <section id="results" class="panel hidden">
+      <h2 id="results-title">Resultado</h2>
+      <dl id="results-list"></dl>
+      <button id="btn-again">Jogar de novo</button>
+      <button id="btn-results-progress" class="secondary">Ver progresso</button>
+      <button id="btn-menu" class="secondary">Menu</button>
+    </section>
+
+    <!-- Progress -->
+    <section id="progress" class="panel wide hidden">
+      <h2>Progresso</h2>
+      <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões neste nível</p>
+      <div class="filters">
+        <label
+          >Modo
+          <select id="progress-mode">
+            <option value="flick">Flicks</option>
+            <option value="tracking">Tracking</option>
+            <option value="headshot">Headshot</option>
+            <option value="reaction">Reação</option>
+          </select>
+        </label>
+        <label
+          >Nível
+          <select id="progress-level">
+            <option value="easy">Fácil</option>
+            <option value="medium">Médio</option>
+            <option value="hard">Difícil</option>
+            <option value="insane">Insano</option>
+          </select>
+        </label>
       </div>
-    </details>
-
-    <details id="sound-box" class="box">
-      <summary>Som: <b id="sound-summary">60%</b></summary>
-      <label>Volume <b id="cfg-volume-txt" class="vol-txt">60%</b>
-        <input id="cfg-volume" type="range" min="0" max="100" step="1" />
-      </label>
-      <label class="check"><input id="cfg-mute" type="checkbox" /> Sem som <small>(atalho: <kbd>M</kbd>, também durante o jogo)</small></label>
-      <label class="check"><input id="cfg-snd-shot" type="checkbox" /> Som do tiro</label>
-      <label class="check"><input id="cfg-snd-hit" type="checkbox" /> Sons de acerto e erro <small>(inclui headshot e combo)</small></label>
-      <p class="info">Contagem regressiva e fim da partida tocam sempre que o som estiver ligado.</p>
-      <button id="btn-sound-test" class="secondary small" type="button">Testar som</button>
-    </details>
-
-    <fieldset>
-      <legend>Dificuldade</legend>
-      <div class="levels" role="radiogroup" aria-label="Nível de dificuldade">
-        <label><input type="radio" name="level" value="easy" /><span>Fácil</span></label>
-        <label><input type="radio" name="level" value="medium" /><span>Médio</span></label>
-        <label><input type="radio" name="level" value="hard" /><span>Difícil</span></label>
-        <label><input type="radio" name="level" value="insane" /><span>Insano</span></label>
+      <p class="chart-title" id="progress-metric"></p>
+      <div class="tiles">
+        <div><span>Melhor</span><b id="progress-best">–</b></div>
+        <div><span>Média das últimas 5</span><b id="progress-avg">–</b></div>
+        <div><span>Vezes jogado</span><b id="progress-count">0</b></div>
       </div>
-      <p class="info" id="level-info"></p>
-    </fieldset>
+      <canvas id="progress-chart" aria-label="Gráfico da evolução no modo escolhido"></canvas>
+      <p class="hint" id="progress-empty">
+        Jogue este modo neste nível (sozinho ou no aquecimento) para ver sua evolução aqui.
+      </p>
+      <table id="progress-table"></table>
+      <button id="btn-progress-back">Voltar ao menu</button>
+      <button id="btn-clear-history" class="secondary">Apagar histórico</button>
+    </section>
 
-    <fieldset>
-      <legend>Modo</legend>
-      <label><input type="radio" name="mode" value="routine" checked /> <b>Aquecimento completo</b> (~5 min, os 4 modos em sequência)</label>
-      <label><input type="radio" name="mode" value="flick" /> Flicks: acerte os alvos o mais rápido possível</label>
-      <label><input type="radio" name="mode" value="tracking" /> Tracking: mantenha a mira no alvo em movimento</label>
-      <label><input type="radio" name="mode" value="headshot" /> Headshot: microajustes até a cabeça</label>
-      <label><input type="radio" name="mode" value="reaction" /> Reação: atire assim que o alvo aparecer</label>
-    </fieldset>
-
-    <p class="hint error" id="load-error" hidden></p>
-    <button id="btn-start">Começar</button>
-    <button id="btn-progress" class="secondary">Ver progresso</button>
-    <p class="hint">Clique para atirar (no Tracking basta manter a mira no alvo). Cada modo sozinho dura 60 s. <kbd>Esc</kbd> pausa.</p>
-    <p class="hint warn" id="raw-warning" hidden>
-      Seu navegador não liberou o movimento "cru" do mouse. Para a sensibilidade bater,
-      deixe a sensibilidade do Windows em 6/11 e desligue "Aumentar precisão do ponteiro".
-    </p>
-  </section>
-
-  <!-- Pause -->
-  <section id="pause" class="panel hidden">
-    <h2>Pausado</h2>
-    <button id="btn-resume">Continuar</button>
-    <button id="btn-quit" class="secondary">Voltar ao menu</button>
-  </section>
-
-  <!-- Results -->
-  <section id="results" class="panel hidden">
-    <h2 id="results-title">Resultado</h2>
-    <dl id="results-list"></dl>
-    <button id="btn-again">Jogar de novo</button>
-    <button id="btn-results-progress" class="secondary">Ver progresso</button>
-    <button id="btn-menu" class="secondary">Menu</button>
-  </section>
-
-  <!-- Progress -->
-  <section id="progress" class="panel wide hidden">
-    <h2>Progresso</h2>
-    <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões neste nível</p>
-    <div class="filters">
-      <label>Modo
-        <select id="progress-mode">
-          <option value="flick">Flicks</option>
-          <option value="tracking">Tracking</option>
-          <option value="headshot">Headshot</option>
-          <option value="reaction">Reação</option>
-        </select>
-      </label>
-      <label>Nível
-        <select id="progress-level">
-          <option value="easy">Fácil</option>
-          <option value="medium">Médio</option>
-          <option value="hard">Difícil</option>
-          <option value="insane">Insano</option>
-        </select>
-      </label>
-    </div>
-    <p class="chart-title" id="progress-metric"></p>
-    <div class="tiles">
-      <div><span>Melhor</span><b id="progress-best">–</b></div>
-      <div><span>Média das últimas 5</span><b id="progress-avg">–</b></div>
-      <div><span>Vezes jogado</span><b id="progress-count">0</b></div>
-    </div>
-    <canvas id="progress-chart" aria-label="Gráfico da evolução no modo escolhido"></canvas>
-    <p class="hint" id="progress-empty">Jogue este modo neste nível (sozinho ou no aquecimento) para ver sua evolução aqui.</p>
-    <table id="progress-table"></table>
-    <button id="btn-progress-back">Voltar ao menu</button>
-    <button id="btn-clear-history" class="secondary">Apagar histórico</button>
-  </section>
-
-  <script type="module" src="js/main.js"></script>
-  <script>
-    // Warning for when the game code does not load. Most common case: opening
-    // index.html with a double click (file://), which makes the browser block
-    // JavaScript modules. The page shows up, but the buttons do not work.
-    (function () {
-      function warn(html) {
-        var el = document.getElementById('load-error');
-        el.innerHTML = html;
-        el.hidden = false;
-        document.getElementById('btn-start').disabled = true;
-      }
-      if (location.protocol === 'file:') {
-        warn('O jogo não funciona aberto direto do arquivo. Na pasta do projeto, rode ' +
-          '<code>py serve.py</code> (Windows) ou <code>python3 serve.py</code> (Linux/Mac).');
-        return;
-      }
-      setTimeout(function () {
-        if (!window.__aim) warn('O código do jogo não carregou. Inicie o jogo com <code>py serve.py</code> ' +
-          '(Windows) ou <code>python3 serve.py</code> e recarregue com Ctrl+F5. Se continuar, veja o erro no console (F12).');
-      }, 4000);
-    })();
-  </script>
-</body>
+    <script type="module" src="js/main.js"></script>
+    <script>
+      // Warning for when the game code does not load. Most common case: opening
+      // index.html with a double click (file://), which makes the browser block
+      // JavaScript modules. The page shows up, but the buttons do not work.
+      (function () {
+        function warn(html) {
+          var el = document.getElementById('load-error');
+          el.innerHTML = html;
+          el.hidden = false;
+          document.getElementById('btn-start').disabled = true;
+        }
+        if (location.protocol === 'file:') {
+          warn(
+            'O jogo não funciona aberto direto do arquivo. Na pasta do projeto, rode ' +
+              '<code>py serve.py</code> (Windows) ou <code>python3 serve.py</code> (Linux/Mac).',
+          );
+          return;
+        }
+        setTimeout(function () {
+          if (!window.__aim)
+            warn(
+              'O código do jogo não carregou. Inicie o jogo com <code>py serve.py</code> ' +
+                '(Windows) ou <code>python3 serve.py</code> e recarregue com Ctrl+F5. Se continuar, veja o erro no console (F12).',
+            );
+        }, 4000);
+      })();
+    </script>
+  </body>
 </html>

@@ -17,7 +17,10 @@ const STYLES = ['cross', 'circle', 'cross', 'circle', 'cross', 'cross', 'dot', '
 
 /** Parses a CS2 crosshair code into the common crosshair model. */
 export function parseCs2(code) {
-  const clean = String(code).trim().replace(/^["']|["']$/g, '').trim();
+  const clean = String(code)
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
   let x;
   try {
     x = decodeCrosshairShareCode(clean);

@@ -168,7 +168,8 @@ export class Sound {
     this.played.push('milestone');
     if (!this.ctx) return;
     [1, 1.26, 1.5, 2].forEach((k, i) =>
-      this.tone({ freq: 440 * k, type: 'triangle', gain: 0.12, decay: 0.3, at: 0.06 + i * 0.035 }));
+      this.tone({ freq: 440 * k, type: 'triangle', gain: 0.12, decay: 0.3, at: 0.06 + i * 0.035 }),
+    );
   }
 
   /** Body shot (Headshot mode): muffled thud, does not count as a hit. */
@@ -201,6 +202,7 @@ export class Sound {
   end() {
     if (!this.canPlay('end', null)) return;
     [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) =>
-      this.tone({ freq, type: 'triangle', gain: 0.25, decay: i === 3 ? 0.5 : 0.14, at: i * 0.1 }));
+      this.tone({ freq, type: 'triangle', gain: 0.25, decay: i === 3 ? 0.5 : 0.14, at: i * 0.1 }),
+    );
   }
 }

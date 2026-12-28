@@ -27,19 +27,34 @@ export class Mode {
     this.lastShot = null;
   }
 
-  start(scene) { scene.add(this.group); }
+  start(scene) {
+    scene.add(this.group);
+  }
   update() {}
-  shoot() { this.shots++; return false; }
+  shoot() {
+    this.shots++;
+    return false;
+  }
 
-  get score() { return Math.max(0, this.hits * 100 - this.penalty); }
-  get accuracy() { return this.shots ? this.hits / this.shots : null; }
+  get score() {
+    return Math.max(0, this.hits * 100 - this.penalty);
+  }
+  get accuracy() {
+    return this.shots ? this.hits / this.shots : null;
+  }
 
-  results() { return { Pontos: this.score, Precisão: pct(this.accuracy) }; }
-  metrics() { return { score: this.score, accuracy: this.accuracy }; }
+  results() {
+    return { Pontos: this.score, Precisão: pct(this.accuracy) };
+  }
+  metrics() {
+    return { score: this.score, accuracy: this.accuracy };
+  }
 
   dispose(scene) {
     scene.remove(this.group);
-    this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    this.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
     this.group.clear();
   }
 }

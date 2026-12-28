@@ -6,10 +6,15 @@ export { parseValorant, parseCs2 };
 
 /** Detects the game from the code format and returns the common crosshair model. */
 export function parseCrosshairCode(code) {
-  const clean = String(code ?? '').trim().replace(/^["']|["']$/g, '').trim();
+  const clean = String(code ?? '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
   if (/^CS/.test(clean)) return parseCs2(clean);
   if (/^\d+(;|$)/.test(clean)) return parseValorant(clean);
-  throw new Error('Não reconheci o código. Cole o código de mira do CS2 (começa com CS) ou do Valorant (começa com 0;).');
+  throw new Error(
+    'Não reconheci o código. Cole o código de mira do CS2 (começa com CS) ou do Valorant (começa com 0;).',
+  );
 }
 
 // Scaled measure in whole pixels; never vanishes if the original value is > 0.
@@ -35,7 +40,11 @@ export function layout(spec, viewportHeightPx, valorantHeight = 1080) {
   const fills = [];
   const shapes = [];
 
-  const box = (size) => { const n = px(size, s); const a = -Math.floor(n / 2); return [a, n]; };
+  const box = (size) => {
+    const n = px(size, s);
+    const a = -Math.floor(n / 2);
+    return [a, n];
+  };
 
   if (spec.style === 'cross') {
     for (const line of spec.lines) {
@@ -44,14 +53,15 @@ export function layout(spec, viewportHeightPx, valorantHeight = 1080) {
       const [a] = box(line.thickness);
       const odd = t % 2; // odd thickness: bars start from the center pixel
       const g = Math.round(line.offset * s);
-      const len = px(line.length, s), vlen = px(line.vLength, s);
+      const len = px(line.length, s),
+        vlen = px(line.vLength, s);
       const alpha = spec.alpha * line.alpha;
       if (len > 0) {
-        fills.push({ x: odd + g, y: a, w: len, h: t, alpha });     // right
-        fills.push({ x: -g - len, y: a, w: len, h: t, alpha });    // left
+        fills.push({ x: odd + g, y: a, w: len, h: t, alpha }); // right
+        fills.push({ x: -g - len, y: a, w: len, h: t, alpha }); // left
       }
       if (vlen > 0) {
-        fills.push({ x: a, y: odd + g, w: t, h: vlen, alpha });    // down
+        fills.push({ x: a, y: odd + g, w: t, h: vlen, alpha }); // down
         if (!spec.tStyle) fills.push({ x: a, y: -g - vlen, w: t, h: vlen, alpha }); // up
       }
     }
@@ -59,7 +69,12 @@ export function layout(spec, viewportHeightPx, valorantHeight = 1080) {
     // Round/square CS2 styles: approximation, centered where the bars would be.
     const line = spec.lines[0];
     const kind = { circle: 'ring', square: 'square', quad: 'arcs' }[spec.style];
-    shapes.push({ kind, r: Math.max(1, Math.round((line.offset + line.length / 2) * s)), w: px(line.thickness, s), alpha: spec.alpha });
+    shapes.push({
+      kind,
+      r: Math.max(1, Math.round((line.offset + line.length / 2) * s)),
+      w: px(line.thickness, s),
+      alpha: spec.alpha,
+    });
   }
 
   const dotOn = spec.dot.enabled || spec.style === 'dot';

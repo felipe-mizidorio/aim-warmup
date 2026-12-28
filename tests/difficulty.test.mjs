@@ -6,9 +6,15 @@ import { LEVELS, LEVEL_KEYS, DEFAULT_LEVEL, levelKey, levelParams } from '../js/
 const perLevel = (mode, get) => LEVEL_KEYS.map((level) => get(levelParams(level, mode)));
 
 const assertIncreasing = (values) =>
-  assert.ok(values.every((v, i) => i === 0 || v > values[i - 1]), `not increasing: ${values}`);
+  assert.ok(
+    values.every((v, i) => i === 0 || v > values[i - 1]),
+    `not increasing: ${values}`,
+  );
 const assertNonDecreasing = (values) =>
-  assert.ok(values.every((v, i) => i === 0 || v >= values[i - 1]), `decreases: ${values}`);
+  assert.ok(
+    values.every((v, i) => i === 0 || v >= values[i - 1]),
+    `decreases: ${values}`,
+  );
 
 test('there are four levels, in order', () => {
   assert.deepEqual(LEVEL_KEYS, ['easy', 'medium', 'hard', 'insane']);
@@ -28,7 +34,12 @@ test('levelKey', async (t) => {
 });
 
 test('targets get smaller at every level, in every mode', () => {
-  const size = { flick: (p) => p.radius, tracking: (p) => p.radius, headshot: (p) => p.headR, reaction: (p) => p.radius };
+  const size = {
+    flick: (p) => p.radius,
+    tracking: (p) => p.radius,
+    headshot: (p) => p.headR,
+    reaction: (p) => p.radius,
+  };
   for (const [mode, get] of Object.entries(size)) assertIncreasing(perLevel(mode, (p) => -get(p)));
 });
 

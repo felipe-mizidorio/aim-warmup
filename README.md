@@ -23,10 +23,10 @@ Abrir o `index.html` com dois cliques **não funciona**: a página aparece, mas 
 
 Escolha o jogo e digite a mesma sensibilidade que você usa nele. O giro da câmera é igual ao do jogo:
 
-| Jogo | Graus por contagem do mouse | FOV vertical |
-|------|-----------------------------|--------------|
-| CS2 | 0,022 × sensibilidade | 73,74° (90° horizontal em 4:3) |
-| Valorant | 0,07 × sensibilidade | 70,53° (103° horizontal em 16:9) |
+| Jogo     | Graus por contagem do mouse | FOV vertical                     |
+| -------- | --------------------------- | -------------------------------- |
+| CS2      | 0,022 × sensibilidade       | 73,74° (90° horizontal em 4:3)   |
+| Valorant | 0,07 × sensibilidade        | 70,53° (103° horizontal em 16:9) |
 
 O DPI do mouse não muda a conta (é o mesmo mouse no jogo e aqui); ele só é usado para mostrar os cm/360°.
 
@@ -46,12 +46,12 @@ Cada modo sozinho dura 60 s.
 
 No menu, escolha o nível antes de começar. Vale para o modo sozinho e para o aquecimento completo. Subir o nível sempre diminui o tamanho dos alvos e, conforme o modo, mexe em outras coisas:
 
-| Nível | Flicks | Tracking | Headshot | Reação |
-|-------|--------|----------|----------|--------|
-| **Fácil** | Alvos maiores e mais juntos | Alvo maior e mais lento | Cabeça maior, boneco mais perto da mira | Alvo maior, mais perto, fica 2 s |
-| **Médio** | O jogo de antes dos níveis | Igual | Igual | Igual |
-| **Difícil** | Menores e mais espalhados, andam devagar, somem em 2,5 s, 1 alvo azul | Mais rápido e muda mais de direção | Cabeça menor, boneco anda de lado e some em 1,8 s | Menor, mais longe, fica 1,1 s; 25% de chance de ser azul |
-| **Insano** | Mínimos e bem espalhados, rápidos e mudando de direção, somem em 1,6 s, 2 alvos azuis | Ainda mais rápido e imprevisível | Cabeça mínima, boneco rápido e mudando de lado, some em 1,2 s | Mínimo, longe, fica 0,8 s; 35% de chance de ser azul |
+| Nível       | Flicks                                                                                | Tracking                           | Headshot                                                      | Reação                                                   |
+| ----------- | ------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------- |
+| **Fácil**   | Alvos maiores e mais juntos                                                           | Alvo maior e mais lento            | Cabeça maior, boneco mais perto da mira                       | Alvo maior, mais perto, fica 2 s                         |
+| **Médio**   | O jogo de antes dos níveis                                                            | Igual                              | Igual                                                         | Igual                                                    |
+| **Difícil** | Menores e mais espalhados, andam devagar, somem em 2,5 s, 1 alvo azul                 | Mais rápido e muda mais de direção | Cabeça menor, boneco anda de lado e some em 1,8 s             | Menor, mais longe, fica 1,1 s; 25% de chance de ser azul |
+| **Insano**  | Mínimos e bem espalhados, rápidos e mudando de direção, somem em 1,6 s, 2 alvos azuis | Ainda mais rápido e imprevisível   | Cabeça mínima, boneco rápido e mudando de lado, some em 1,2 s | Mínimo, longe, fica 0,8 s; 35% de chance de ser azul     |
 
 - **Alvos azuis:** não atire neles. Acertar um tira 100 pontos. No Reação, o certo é deixar o azul passar.
 - **Penalidade por erro:** no Difícil cada tiro errado tira 25 pontos, no Insano 50 (no Headshot, tiro no corpo também conta como erro). Os pontos nunca ficam abaixo de zero.
@@ -94,12 +94,12 @@ Recordes, médias e gráficos são separados por nível de dificuldade: escolha 
 
 As métricas não dependem da duração (60 s sozinho, 75 s no aquecimento), para dar para comparar:
 
-| Modo | Métrica |
-|------|---------|
-| Flicks | Alvos por minuto |
-| Tracking | % do tempo com a mira no alvo |
-| Headshot | Headshots por minuto |
-| Reação | Tempo de reação médio (menor é melhor) |
+| Modo     | Métrica                                |
+| -------- | -------------------------------------- |
+| Flicks   | Alvos por minuto                       |
+| Tracking | % do tempo com a mira no alvo          |
+| Headshot | Headshots por minuto                   |
+| Reação   | Tempo de reação médio (menor é melhor) |
 
 O histórico é de cada navegador: Chrome e Edge, ou dois computadores, têm históricos separados.
 

@@ -11,8 +11,9 @@ import { DISTRACTOR_PENALTY } from '../difficulty.js';
 // appears, which must be ignored (shooting it costs points).
 
 const DIST = 12;
-const WAIT = { min: 0.8, max: 2.6 };    // seconds to wait before the target
-const COLOR = 0xffe14d, EMISSIVE = 0x605000;
+const WAIT = { min: 0.8, max: 2.6 }; // seconds to wait before the target
+const COLOR = 0xffe14d,
+  EMISSIVE = 0x605000;
 
 export class ReactionMode extends Mode {
   constructor(cfg) {
@@ -63,7 +64,8 @@ export class ReactionMode extends Mode {
       this.visibleLeft -= dt;
       if (this.visibleLeft <= 0) {
         // Letting the blue one go is right; letting the yellow one go is a lost target.
-        if (this.isDistractor) this.distractorsIgnored++; else this.timeouts++;
+        if (this.isDistractor) this.distractorsIgnored++;
+        else this.timeouts++;
         this.wait(ctx);
       }
     } else {
@@ -95,7 +97,10 @@ export class ReactionMode extends Mode {
       return false;
     }
     this.shots++;
-    if (raycaster.intersectObject(this.target, false).length === 0) { this.penalty += this.cfg.missPenalty; return false; }
+    if (raycaster.intersectObject(this.target, false).length === 0) {
+      this.penalty += this.cfg.missPenalty;
+      return false;
+    }
     this.hits++;
     this.reactionTimes.push(performance.now() - this.shownAt);
     this.wait(ctx);
@@ -129,10 +134,16 @@ export class ReactionMode extends Mode {
 
   metrics() {
     return {
-      score: this.score, accuracy: this.accuracy, hits: this.hits, avgReactionMs: avg(this.reactionTimes),
+      score: this.score,
+      accuracy: this.accuracy,
+      hits: this.hits,
+      avgReactionMs: avg(this.reactionTimes),
       bestReactionMs: this.reactionTimes.length ? Math.min(...this.reactionTimes) : null,
-      early: this.early, timeouts: this.timeouts,
-      distractorHits: this.distractorHits, distractorsIgnored: this.distractorsIgnored, penalty: this.penalty,
+      early: this.early,
+      timeouts: this.timeouts,
+      distractorHits: this.distractorHits,
+      distractorsIgnored: this.distractorsIgnored,
+      penalty: this.penalty,
     };
   }
 
