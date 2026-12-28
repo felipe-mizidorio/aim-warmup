@@ -1,26 +1,26 @@
 import { loadHistory, clearHistory, stepsForMode, summarize, sessionLevel, MODE_METRICS } from './stats.js';
-import { levelKey } from './difficulty.js';
+import { DEFAULT_LEVEL, levelKey } from './difficulty.js';
 import { GAMES } from './sensitivity.js';
 
-// Tela de Progresso: um gráfico de linha por modo com a métrica principal ao
-// longo das sessões, um resumo (melhor, média recente) e a tabela das últimas.
-// Tudo filtrado por nível de dificuldade, para comparar igual com igual.
+// Progress screen: a line chart per mode with its main metric over the sessions,
+// a summary (best, recent average) and a table of the latest sessions.
+// Everything is filtered by difficulty level, to compare like with like.
 
 const $ = (id) => document.getElementById(id);
-const LINE = '#3fb950';            // validado contra a superfície escura do painel
+const LINE = '#3fb950';            // checked for contrast against the dark panel surface
 const GRID = 'rgba(139,148,158,.18)';
 const AXIS_TEXT = '#8b949e';
 const SURFACE = '#0d1117';
 
 let currentKey = 'flick';
-let currentLevel = 'medio';
+let currentLevel = DEFAULT_LEVEL;
 let points = [];
 let hoverIndex = -1;
 
 const fmtDate = (iso) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const fmtDateTime = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-/** Abre a tela já no nível escolhido no menu. */
+/** Opens the screen at the level selected in the menu. */
 export function openProgress(level) {
   currentLevel = levelKey(level);
   $('progress-level').value = currentLevel;
@@ -38,7 +38,7 @@ export function initProgress() {
   canvas.addEventListener('mouseleave', () => { hoverIndex = -1; draw(); });
   window.addEventListener('resize', () => { if (!$('progress').classList.contains('hidden')) draw(); });
 
-  // Apagar pede confirmação com um segundo clique (sem janelas de alerta).
+  // Clearing asks for confirmation with a second click (no alert dialogs).
   const btn = $('btn-clear-history');
   let armed = null;
   btn.addEventListener('click', () => {
@@ -78,7 +78,7 @@ function render() {
   draw();
 }
 
-// ---------- Gráfico (canvas 2D, sem bibliotecas) ----------
+// ---------- Chart (2D canvas, no libraries) ----------
 const PAD = { top: 16, right: 16, bottom: 26, left: 44 };
 
 function layout(canvas) {
@@ -124,7 +124,7 @@ function draw() {
   g.clearRect(0, 0, L.w, L.h);
   g.font = '12px system-ui, sans-serif';
 
-  // Grade e eixo Y (recessivos)
+  // Grid and Y axis (kept in the background)
   g.strokeStyle = GRID; g.fillStyle = AXIS_TEXT; g.lineWidth = 1;
   g.textAlign = 'right'; g.textBaseline = 'middle';
   for (const t of niceTicks(L.min, L.max)) {
@@ -132,7 +132,7 @@ function draw() {
     g.beginPath(); g.moveTo(PAD.left, yy); g.lineTo(L.w - PAD.right, yy); g.stroke();
     g.fillText(m.format(t), PAD.left - 8, yy);
   }
-  // Eixo X: só a primeira e a última data
+  // X axis: only the first and last dates
   g.textBaseline = 'top';
   g.textAlign = 'left';
   g.fillText(fmtDate(points[0].date), PAD.left, L.h - PAD.bottom + 8);
@@ -141,7 +141,7 @@ function draw() {
     g.fillText(fmtDate(points[points.length - 1].date), L.w - PAD.right, L.h - PAD.bottom + 8);
   }
 
-  // Linha (2 px) e marcadores (8 px, com anel da cor da superfície)
+  // Line (2 px) and markers (8 px, with a ring in the surface color)
   g.strokeStyle = LINE; g.lineWidth = 2; g.lineJoin = 'round';
   g.beginPath();
   points.forEach((p, i) => (i ? g.lineTo(L.x(i), L.y(p.value)) : g.moveTo(L.x(i), L.y(p.value))));
@@ -154,7 +154,7 @@ function draw() {
     g.lineWidth = 2; g.strokeStyle = SURFACE; g.stroke();
   });
 
-  // Dica ao passar o mouse: linha vertical + caixa com data e valor
+  // Hover tooltip: vertical line + box with date and value
   if (hoverIndex >= 0) {
     const p = points[hoverIndex];
     const hx = L.x(hoverIndex);

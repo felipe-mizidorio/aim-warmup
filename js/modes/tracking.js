@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { Mode, pct } from './base.js';
 
-// Modo Tracking: um alvo se move de um lado para o outro (como um inimigo
-// fazendo "strafe") e muda de direção em momentos aleatórios. Não precisa
-// clicar: o jogo mede a fração do tempo em que a mira fica em cima do alvo.
+// Tracking mode: a target moves from side to side (like a strafing enemy) and
+// changes direction at random moments. No clicking needed: the game measures the
+// fraction of time the crosshair stays on the target.
 //
-// O nível (js/difficulty.js) define o tamanho do alvo, a velocidade
-// (unidades/s), de quanto em quanto tempo ele muda de direção e quanto sobe e desce.
+// The level (js/difficulty.js) sets the target size, the speed (units/s), how often
+// it changes direction and how much it moves up and down.
 
 const WALL_Z = -12;
 const AREA = { xMin: -7, xMax: 7, yMin: -1, yMax: 3 };
@@ -36,7 +36,7 @@ export class TrackingMode extends Mode {
     const { speed: s, turnEvery, vy } = this.cfg;
     const speed = THREE.MathUtils.randFloat(s.min, s.max);
     const dir = this.vx > 0 ? -1 : this.vx < 0 ? 1 : (Math.random() < 0.5 ? -1 : 1);
-    // Na maior parte das vezes inverte o lado; às vezes mantém, para não ficar previsível.
+    // Usually flips sides; sometimes keeps going, so it does not become predictable.
     const sign = Math.random() < 0.75 ? dir : -dir;
     this.vx = sign * speed;
     this.vy = THREE.MathUtils.randFloatSpread(vy);
@@ -59,7 +59,7 @@ export class TrackingMode extends Mode {
     if (on) this.onTime += dt;
   }
 
-  shoot() { this.lastShot = 'none'; return false; } // tracking não depende de clique (e não faz som)
+  shoot() { this.lastShot = 'none'; return false; } // tracking does not depend on clicks (and makes no sound)
 
   get score() { return Math.round(this.onTime * 100); }
   get accuracy() { return this.totalTime ? this.onTime / this.totalTime : null; }

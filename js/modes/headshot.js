@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 import { Mode, pct, ms, avg, pointNearAim, signedRand } from './base.js';
 
-// Modo Headshot: bonecos aparecem perto da mira, com a cabeça na altura dos
-// olhos, como num jogo de verdade. Só tiro na cabeça elimina. O objetivo é
-// treinar microajustes: pequenos movimentos precisos até a cabeça.
+// Headshot mode: dummies appear near the crosshair with their head at eye level,
+// as in a real match. Only headshots eliminate. The goal is to train
+// micro-adjustments: small, precise movements to the head.
 //
-// Conforme o nível (js/difficulty.js): cabeça menor, boneco mais longe da
-// mira, que anda de lado (strafe) e some se demorar; tiros fora da cabeça tiram pontos.
+// Depending on the level (js/difficulty.js): smaller head, dummy farther from the
+// crosshair, strafing and disappearing if you take too long; other shots cost points.
 
 const BODY_R = 0.38;
-const BODY_H = 2.5; // vai até perto do chão (y = -3)
+const BODY_H = 2.5; // reaches close to the floor (y = -3)
 const DIST = { min: 9, max: 16 };
-const MAX_YAW = THREE.MathUtils.degToRad(50); // não deixar o boneco sair da sala
-const RESPAWN_DELAY = 0.25;               // segundos
+const MAX_YAW = THREE.MathUtils.degToRad(50); // keeps the dummy inside the room
+const RESPAWN_DELAY = 0.25;               // seconds
 
 export class HeadshotMode extends Mode {
   constructor(cfg) {
@@ -37,12 +37,12 @@ export class HeadshotMode extends Mode {
   spawn(camera) {
     if (this.dummy) this.group.remove(this.dummy);
     const dist = THREE.MathUtils.randFloat(DIST.min, DIST.max);
-    // Mantém o boneco dentro do ângulo permitido para não sair da sala.
+    // Keep the dummy within the allowed angle so it does not leave the room.
     let offset = signedRand(this.cfg.yawOffset.min, this.cfg.yawOffset.max);
     const yaw = camera.rotation.y + THREE.MathUtils.degToRad(offset);
     if (Math.abs(yaw) > MAX_YAW) offset = -offset;
     const p = pointNearAim(camera, dist, offset, 0);
-    // A cabeça fica perto da altura dos olhos (y = 0), variando um pouco.
+    // The head stays close to eye level (y = 0), with some variation.
     const headY = THREE.MathUtils.randFloat(-0.15, 0.35);
 
     const dummy = new THREE.Group();
@@ -62,7 +62,7 @@ export class HeadshotMode extends Mode {
     this.spawnedAt = performance.now();
     this.age = 0;
     if (this.cfg.move) {
-      // Anda de lado em relação ao jogador (perpendicular à linha de visão).
+      // Strafes relative to the player (perpendicular to the line of sight).
       const side = new THREE.Vector3(p.z - camera.position.z, 0, -(p.x - camera.position.x)).normalize();
       this.vel = side.multiplyScalar(this.cfg.move.speed * (Math.random() < 0.5 ? -1 : 1));
       this.turnIn = THREE.MathUtils.randFloat(0.35, 1.0);
@@ -78,7 +78,7 @@ export class HeadshotMode extends Mode {
     if (!this.dummy) return;
     this.age += dt;
     if (this.cfg.lifetime && this.age >= this.cfg.lifetime) {
-      // Demorou demais: o boneco some e conta como perdido.
+      // Took too long: the dummy disappears and counts as expired.
       this.expired++;
       this.group.remove(this.dummy);
       this.dummy = null;
@@ -94,7 +94,7 @@ export class HeadshotMode extends Mode {
       const cam = ctx.camera.position;
       const yawOf = (x, z) => Math.abs(Math.atan2(-(x - cam.x), -(z - cam.z)));
       const nx = pos.x + this.vel.x * dt, nz = pos.z + this.vel.z * dt;
-      // Não deixa sair da sala: passando do ângulo máximo, volta.
+      // Keep it inside the room: past the maximum angle, turn back.
       if (yawOf(nx, nz) > MAX_YAW && yawOf(nx, nz) > yawOf(pos.x, pos.z)) this.vel.negate();
       else pos.set(nx, pos.y, nz);
       this.dummy.updateMatrixWorld(true);

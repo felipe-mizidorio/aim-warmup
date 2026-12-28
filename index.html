@@ -24,7 +24,7 @@
     <span>Precisão <b id="hud-acc">–</b></span>
   </div>
 
-  <!-- Menu inicial / configuração -->
+  <!-- Start menu / settings -->
   <section id="menu" class="panel">
     <h1>Aim Warm-up</h1>
     <p class="sub">Aquecimento de mira para CS2 e Valorant</p>
@@ -90,10 +90,10 @@
     <fieldset>
       <legend>Dificuldade</legend>
       <div class="levels" role="radiogroup" aria-label="Nível de dificuldade">
-        <label><input type="radio" name="level" value="facil" /><span>Fácil</span></label>
-        <label><input type="radio" name="level" value="medio" /><span>Médio</span></label>
-        <label><input type="radio" name="level" value="dificil" /><span>Difícil</span></label>
-        <label><input type="radio" name="level" value="insano" /><span>Insano</span></label>
+        <label><input type="radio" name="level" value="easy" /><span>Fácil</span></label>
+        <label><input type="radio" name="level" value="medium" /><span>Médio</span></label>
+        <label><input type="radio" name="level" value="hard" /><span>Difícil</span></label>
+        <label><input type="radio" name="level" value="insane" /><span>Insano</span></label>
       </div>
       <p class="info" id="level-info"></p>
     </fieldset>
@@ -117,14 +117,14 @@
     </p>
   </section>
 
-  <!-- Pausa -->
+  <!-- Pause -->
   <section id="pause" class="panel hidden">
     <h2>Pausado</h2>
     <button id="btn-resume">Continuar</button>
     <button id="btn-quit" class="secondary">Voltar ao menu</button>
   </section>
 
-  <!-- Resultado -->
+  <!-- Results -->
   <section id="results" class="panel hidden">
     <h2 id="results-title">Resultado</h2>
     <dl id="results-list"></dl>
@@ -133,7 +133,7 @@
     <button id="btn-menu" class="secondary">Menu</button>
   </section>
 
-  <!-- Progresso -->
+  <!-- Progress -->
   <section id="progress" class="panel wide hidden">
     <h2>Progresso</h2>
     <p class="sub">Salvo só neste navegador · <span id="progress-sessions">0</span> sessões neste nível</p>
@@ -148,10 +148,10 @@
       </label>
       <label>Nível
         <select id="progress-level">
-          <option value="facil">Fácil</option>
-          <option value="medio">Médio</option>
-          <option value="dificil">Difícil</option>
-          <option value="insano">Insano</option>
+          <option value="easy">Fácil</option>
+          <option value="medium">Médio</option>
+          <option value="hard">Difícil</option>
+          <option value="insane">Insano</option>
         </select>
       </label>
     </div>
@@ -170,9 +170,9 @@
 
   <script type="module" src="js/main.js"></script>
   <script>
-    // Aviso quando o código do jogo não carrega. O caso mais comum: abrir o
-    // index.html com dois cliques (file://), o que faz o navegador bloquear
-    // os módulos JavaScript. A página aparece, mas os botões não funcionam.
+    // Warning for when the game code does not load. Most common case: opening
+    // index.html with a double click (file://), which makes the browser block
+    // JavaScript modules. The page shows up, but the buttons do not work.
     (function () {
       function warn(html) {
         var el = document.getElementById('load-error');

@@ -63,20 +63,20 @@ dd.badge.down { color: #ff7b72; }
 .info.error { color: #ff7b72; }
 button.small { padding: 6px; font-size: 13px; }
 label[hidden] { display: none; }
-/* O menu cresceu com a seção da mira: rola dentro do painel em telas baixas. */
+/* The menu is tall: scroll inside the panel on short screens. */
 .panel { max-height: calc(100vh - 72px); overflow-y: auto; }
 details.box { border: 1px solid #30363d; border-radius: 8px; margin: 0 0 14px; padding: 10px 14px; }
 details.box summary { cursor: pointer; color: #8b949e; }
 details.box summary b { color: #e6edf3; font-weight: 600; }
 details.box[open] summary { margin-bottom: 6px; }
 
-/* Som */
+/* Sound */
 input[type=range] { display: block; width: 100%; margin-top: 6px; accent-color: #238636; }
 label.check { display: flex; gap: 8px; align-items: baseline; }
 .vol-txt { float: right; font-variant-numeric: tabular-nums; }
 #sound-box.muted summary b { color: #8b949e; }
 
-/* Dificuldade: 4 botões lado a lado */
+/* Difficulty: 4 buttons side by side */
 .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .levels label { margin: 0; }
 .levels input { position: absolute; opacity: 0; pointer-events: none; }
@@ -86,5 +86,5 @@ label.check { display: flex; gap: 8px; align-items: baseline; }
 .levels input:checked + span { background: #238636; border-color: #2ea043; color: #fff; }
 .levels input:focus-visible + span { outline: 2px solid #7ee2a8; outline-offset: 2px; }
 
-/* Progresso: filtros de modo e nível lado a lado */
+/* Progress: mode and level filters side by side */
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

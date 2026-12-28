@@ -12,13 +12,13 @@ import { Sound } from './audio.js';
 import { LEVELS, levelKey, levelParams } from './difficulty.js';
 
 const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
-const ROUND_SECONDS = 60;            // um modo sozinho
+const ROUND_SECONDS = 60;            // a single mode
 const ROUTINE = ['flick', 'tracking', 'headshot', 'reaction'];
-const ROUTINE_STEP_SECONDS = 75;     // 4 × 75 s = 5 min de aquecimento
-const INTERLUDE_SECONDS = 3;         // contagem entre as etapas da rotina
+const ROUTINE_STEP_SECONDS = 75;     // 4 × 75 s = 5 min warm-up
+const INTERLUDE_SECONDS = 3;         // countdown between routine steps
 const $ = (id) => document.getElementById(id);
 
-// ---------- Configuração (salva no navegador) ----------
+// ---------- Settings (saved in the browser) ----------
 const SETTINGS_KEY = 'aim-warmup:settings';
 const settings = Object.assign({ game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
   JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
@@ -44,7 +44,7 @@ $('cfg-game').addEventListener('change', () => {
 ['cfg-sens', 'cfg-dpi'].forEach((id) => $(id).addEventListener('input', readSettings));
 readSettings();
 
-// ---------- Nível de dificuldade ----------
+// ---------- Difficulty level ----------
 function describeLevel() {
   $('level-info').textContent = LEVELS[settings.level].summary;
 }
@@ -58,15 +58,15 @@ document.querySelectorAll('input[name=level]').forEach((input) => {
 });
 describeLevel();
 
-// ---------- Mira (código do CS2 ou do Valorant) ----------
-// A mira é desenhada num canvas 2D por cima do jogo. A escala usa a altura da
-// janela, a mesma referência do FOV vertical, então mira e alvos ficam na
-// mesma proporção que no jogo.
-let crosshairSpec = null; // null = mira padrão
+// ---------- Crosshair (CS2 or Valorant code) ----------
+// The crosshair is drawn on a 2D canvas on top of the game. It is scaled by the
+// window height, the same reference as the vertical FOV, so crosshair and
+// targets keep the same proportions as in the real game.
+let crosshairSpec = null; // null = default crosshair
 try {
   crosshairSpec = settings.crosshairCode ? parseCrosshairCode(settings.crosshairCode) : null;
 } catch {
-  settings.crosshairCode = ''; // código salvo estragado: volta à mira padrão
+  settings.crosshairCode = ''; // broken saved code: fall back to the default crosshair
 }
 
 function currentSpec() { return crosshairSpec || defaultSpec(window.innerHeight); }
@@ -77,7 +77,7 @@ function paintCrosshair(target, cssW, cssH) {
   target.height = Math.round(cssH * dpr);
   const g = target.getContext('2d');
   g.clearRect(0, 0, target.width, target.height);
-  // Base da escala: altura da janela do jogo em pixels do dispositivo (também na prévia).
+  // Scale reference: game window height in device pixels (also for the preview).
   drawCrosshair(g, currentSpec(), Math.floor(target.width / 2), Math.floor(target.height / 2),
     window.innerHeight * dpr, settings.valorantHeight);
 }
@@ -113,7 +113,7 @@ function applyCrosshairCode() {
       crosshairSpec = parseCrosshairCode(code);
       settings.crosshairCode = code;
     } catch (err) {
-      crosshairStatus(err.message, true); // código inválido: mantém a mira que estava
+      crosshairStatus(err.message, true); // invalid code: keep the current crosshair
       return;
     }
   }
@@ -131,11 +131,11 @@ $('cfg-valres').addEventListener('change', () => {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   renderCrosshairs();
 });
-$('xhair-box').addEventListener('toggle', renderCrosshairs); // a prévia só tem tamanho com a seção aberta
+$('xhair-box').addEventListener('toggle', renderCrosshairs); // the preview only has a size while the section is open
 $('btn-xhair-reset').addEventListener('click', () => { $('cfg-xhair').value = ''; applyCrosshairCode(); });
 describeCrosshair();
 
-// ---------- Som ----------
+// ---------- Sound ----------
 const sound = new Sound(settings.sound);
 settings.sound = sound.settings;
 
@@ -163,12 +163,12 @@ $('cfg-snd-shot').addEventListener('change', () => saveSound({ shot: $('cfg-snd-
 $('cfg-snd-hit').addEventListener('change', () => saveSound({ hit: $('cfg-snd-hit').checked }));
 $('btn-sound-test').addEventListener('click', () => {
   sound.unlock();
-  // Amostra: tiro + acertos subindo (combo), um headshot e um erro.
+  // Sample: shot + rising hits (combo), a headshot and a miss.
   const demo = [() => { sound.shot(); sound.hit(1); }, () => { sound.shot(); sound.hit(2); }, () => { sound.shot(); sound.hit(3); },
     () => { sound.shot(); sound.headshot(4); }, () => { sound.shot(); sound.miss(); }];
   demo.forEach((play, i) => setTimeout(play, i * 220));
 });
-// M liga e desliga o som, inclusive durante o jogo.
+// M toggles the sound, even while playing.
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.target instanceof HTMLInputElement && e.target.type === 'text') return;
@@ -176,14 +176,14 @@ document.addEventListener('keydown', (e) => {
 });
 describeSound();
 
-// ---------- Cena 3D ----------
+// ---------- 3D scene ----------
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a1f26);
 const camera = new THREE.PerspectiveCamera(GAMES[settings.game].verticalFov, 1, 0.05, 200);
-camera.rotation.order = 'YXZ'; // giro horizontal (yaw) antes do vertical (pitch), como num FPS
+camera.rotation.order = 'YXZ'; // yaw before pitch, as in an FPS
 
 function buildRoom() {
   const room = new THREE.Mesh(
@@ -219,7 +219,7 @@ let rawInput = false;
 let testMode = false;
 
 document.addEventListener('mousemove', (e) => {
-  // Só gira a câmera com o mouse travado, para o movimento até o botão não contar.
+  // Only turn the camera while the pointer is locked, so moving to the button does not count.
   if ((state !== 'playing' && state !== 'interlude') || (document.pointerLockElement !== canvas && !testMode)) return;
   const rad = THREE.MathUtils.degToRad(degreesPerCount(settings.game, settings.sens));
   yaw -= e.movementX * rad;
@@ -228,12 +228,12 @@ document.addEventListener('mousemove', (e) => {
 
 async function lockPointer() {
   try {
-    // unadjustedMovement desliga a aceleração do sistema e entrega contagens "cruas" do mouse.
+    // unadjustedMovement turns off OS acceleration and delivers raw mouse counts.
     await canvas.requestPointerLock({ unadjustedMovement: true });
     rawInput = true;
   } catch {
     rawInput = false;
-    try { await canvas.requestPointerLock(); } catch { /* sem pointer lock (ex.: navegador de teste) */ }
+    try { await canvas.requestPointerLock(); } catch { /* no pointer lock (e.g. test browser) */ }
   }
   $('raw-warning').hidden = rawInput;
 }
@@ -242,20 +242,20 @@ document.addEventListener('pointerlockchange', () => {
   if (!document.pointerLockElement && (state === 'playing' || state === 'interlude')) pause();
 });
 
-// ---------- Fluxo do jogo ----------
-// Uma "sessão" é uma fila de etapas: um modo sozinho (60 s) ou a rotina de
-// aquecimento, que encadeia os 4 modos sem soltar o mouse entre eles.
+// ---------- Game flow ----------
+// A "session" is a queue of steps: a single mode (60 s) or the warm-up
+// routine, which chains the 4 modes without releasing the mouse in between.
 let state = 'menu'; // menu | playing | interlude | paused | results | progress
 let mode = null;
-let queue = [];     // etapas que ainda faltam: [{ key, seconds }]
-let done = [];      // resultados das etapas terminadas: [{ name, results, metrics }]
+let queue = [];     // remaining steps: [{ key, seconds }]
+let done = [];      // results of finished steps: [{ name, results, metrics }]
 let timeLeft = 0;
 let interludeLeft = 0;
 let pausedFrom = 'playing';
 let currentStep = null;
 let sessionKind = 'flick';
-let streak = 0;        // acertos seguidos (o tom do acerto sobe a cada um)
-let lastBeep = 0;      // último número da contagem que já tocou bipe
+let streak = 0;        // consecutive hits (the hit pitch rises with each one)
+let lastBeep = 0;      // last countdown number that already beeped
 const raycaster = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
 
@@ -267,7 +267,7 @@ const ctx = {
 
 function show(panelId) {
   ['menu', 'pause', 'results', 'progress'].forEach((id) => $(id).classList.toggle('hidden', id !== panelId));
-  $('crosshair').classList.toggle('hidden', Boolean(panelId)); // mira só durante o jogo
+  $('crosshair').classList.toggle('hidden', Boolean(panelId)); // crosshair only while playing
   $('hud').classList.toggle('hidden', panelId === 'menu' || panelId === 'results' || panelId === 'progress');
 }
 
@@ -283,7 +283,7 @@ function startSession() {
   sessionKind = document.querySelector('input[name=mode]:checked').value;
   queue = buildQueue(sessionKind);
   done = [];
-  sound.unlock(); // o navegador só libera o áudio dentro de um clique
+  sound.unlock(); // browsers only allow audio from within a click
   yaw = 0; pitch = THREE.MathUtils.degToRad(2);
   show(null);
   lockPointer();
@@ -298,7 +298,7 @@ function nextStep() {
   timeLeft = step.seconds;
   $('hud-mode').textContent = `${mode.name} · ${LEVELS[settings.level].label}`;
   if (done.length) {
-    // Na rotina: pausa curta com contagem antes da próxima etapa.
+    // Routine: short countdown before the next step.
     state = 'interlude';
     interludeLeft = INTERLUDE_SECONDS;
     lastBeep = 0;
@@ -330,7 +330,7 @@ function finish() {
   sound.end();
   if (mode) { mode.dispose(scene); mode = null; }
   if (document.pointerLockElement) document.exitPointerLock();
-  // Compara com o histórico anterior e só depois salva esta sessão.
+  // Compare with the previous history first, then save this session.
   const previous = loadHistory();
   const comparisons = done.map((step) => compareStep(previous, step, settings.level));
   saveSession({
@@ -391,7 +391,7 @@ function shoot() {
 }
 
 function playShotSound(kind) {
-  if (kind === 'none') return; // Tracking: clicar não faz nada
+  if (kind === 'none') return; // Tracking: clicking does nothing
   sound.shot();
   if (kind === 'hit' || kind === 'head') {
     streak++;
@@ -404,7 +404,7 @@ function playShotSound(kind) {
   else sound.miss();
 }
 
-/** Bipe uma vez por número da contagem (3, 2, 1). */
+/** Beeps once per countdown number (3, 2, 1). */
 function countdownBeep(secondsLeft) {
   const n = Math.ceil(secondsLeft);
   if (n >= 1 && n <= 3 && n !== lastBeep) { lastBeep = n; sound.beep(); }
@@ -435,7 +435,7 @@ function frame() {
     timeLeft -= dt;
     mode.update(dt, ctx);
     $('hud-time').textContent = Math.max(0, Math.ceil(timeLeft));
-    if (timeLeft > 0) countdownBeep(timeLeft); // últimos 3 segundos da etapa
+    if (timeLeft > 0) countdownBeep(timeLeft); // last 3 seconds of the step
     $('hud-score').textContent = mode.score;
     $('hud-acc').textContent = mode.accuracy == null ? '–' : `${Math.round(mode.accuracy * 100)}%`;
     if (timeLeft <= 0) endStep();
@@ -446,7 +446,7 @@ function frame() {
 show('menu');
 frame();
 
-// Gancho para testes automatizados.
+// Hook for automated tests.
 window.__aim = {
   get state() { return state; },
   get mode() { return mode; },
