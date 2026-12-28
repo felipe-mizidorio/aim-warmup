@@ -103,15 +103,17 @@ As métricas não dependem da duração (60 s sozinho, 75 s no aquecimento), par
 
 O histórico é de cada navegador: Chrome e Edge, ou dois computadores, têm históricos separados.
 
-## Testes
+## Desenvolvimento
+
+O jogo não precisa de instalação nem de build. As ferramentas de qualidade usam o Node.js 22 ou mais novo:
 
 ```bash
-node tests/sensitivity.test.mjs
-node tests/stats.test.mjs
-node tests/crosshair.test.mjs
-node tests/audio.test.mjs
-node tests/difficulty.test.mjs
+npm install
+npm run check       # lint, formatação e testes unitários
+npm run test:e2e    # testes no navegador (antes, uma vez: npx playwright install chromium)
 ```
+
+O fluxo de branches, o padrão de commits e as verificações das PRs estão em [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Estrutura
 
@@ -125,3 +127,5 @@ node tests/difficulty.test.mjs
 - `js/crosshair/`: leitura dos códigos de mira (`valorant.js`, `cs2.js`), cálculo em pixels (`index.js`) e desenho (`draw.js`)
 - `js/modes/`: um arquivo por modo de treino (`base.js` tem a interface comum)
 - `vendor/`: Three.js r170 (licença MIT em `vendor/THREE-LICENSE`) e csgo-sharecode 7.0.1 (licença MIT em `vendor/csgo-sharecode/LICENSE`)
+- `tests/`: testes unitários e, em `tests/e2e/`, testes no navegador
+- `.github/`: verificações que rodam em cada PR
