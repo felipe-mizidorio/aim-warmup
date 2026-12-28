@@ -1,14 +1,14 @@
-"""Servidor local do Aim Warm-up.
+"""Local server for Aim Warm-up.
 
-Uso:  py serve.py        (Windows)
-      python3 serve.py   (Linux / Mac)
-Depois abra http://localhost:8000
+Usage:  py serve.py        (Windows)
+        python3 serve.py   (Linux / Mac)
+Then open http://localhost:8000
 
-Por que não usar só `python -m http.server`? No Windows, o Python descobre o
-tipo dos arquivos pelo Registro do sistema, e muitas máquinas registram `.js`
-como "text/plain". O Chrome então se recusa a rodar os módulos JavaScript
-("Expected a JavaScript-or-Wasm module script ... MIME type of text/plain")
-e o botão Começar não faz nada. Aqui os tipos são fixados no código.
+Why not just `python -m http.server`? On Windows, Python looks up file types in
+the system Registry, and many machines register `.js` as "text/plain". Chrome
+then refuses to run the JavaScript modules ("Expected a JavaScript-or-Wasm
+module script ... MIME type of text/plain") and the start button does nothing.
+Here the types are hardcoded.
 """
 
 import http.server
@@ -38,10 +38,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory=ROOT, **kwargs)
 
     def send_head(self):
-        # Sempre responde com o arquivo inteiro (nunca "304 Not Modified").
-        # Com 304, o Chrome reaproveita a cópia em cache junto com o tipo
-        # antigo (text/plain, se ela veio do http.server padrão), e o erro
-        # continua mesmo com o servidor certo.
+        # Always answer with the whole file (never "304 Not Modified"). On a
+        # 304, Chrome reuses its cached copy along with the old type
+        # (text/plain, if it came from the default http.server), so the error
+        # would persist even with the right server.
         for h in ("If-Modified-Since", "If-None-Match"):
             if h in self.headers:
                 del self.headers[h]
@@ -64,10 +64,10 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 if __name__ == "__main__":
     url = f"http://localhost:{PORT}"
     with Server(("127.0.0.1", PORT), Handler) as httpd:
-        print(f"Aim Warm-up rodando em {url}  (Ctrl+C para parar)")
+        print(f"Aim Warm-up running at {url}  (Ctrl+C to stop)")
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
-            print("\nServidor parado.")
+            print("\nServer stopped.")
