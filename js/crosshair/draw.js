@@ -1,12 +1,18 @@
-// Desenha a mira (modelo comum) num canvas 2D, em pixels inteiros do dispositivo.
+// Draws the crosshair (common model) on a 2D canvas, in whole device pixels.
 import { layout } from './index.js';
 
-const layers = new WeakMap(); // canvas auxiliar por canvas de destino
+const layers = new WeakMap(); // helper canvas per target canvas
 
 function layerFor(canvas) {
   let c = layers.get(canvas);
-  if (!c) { c = document.createElement('canvas'); layers.set(canvas, c); }
-  if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+  if (!c) {
+    c = document.createElement('canvas');
+    layers.set(canvas, c);
+  }
+  if (c.width !== canvas.width || c.height !== canvas.height) {
+    c.width = canvas.width;
+    c.height = canvas.height;
+  }
   const g = c.getContext('2d');
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, c.width, c.height);
@@ -20,7 +26,8 @@ function strokeShape(g, shape, cx, cy, width) {
     g.arc(cx, cy, shape.r, 0, Math.PI * 2);
   } else if (shape.kind === 'square') {
     g.rect(cx - shape.r, cy - shape.r, shape.r * 2, shape.r * 2);
-  } else { // 'arcs': quatro arcos nas direções da cruz
+  } else {
+    // 'arcs': four arcs in the directions of the cross
     const half = (25 * Math.PI) / 180;
     for (let k = 0; k < 4; k++) {
       const mid = (k * Math.PI) / 2;
@@ -34,15 +41,15 @@ function strokeShape(g, shape, cx, cy, width) {
 const rgb = (c) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
 
 /**
- * Desenha `spec` centrado em (cx, cy), em pixels do dispositivo.
- * viewportHeightPx: altura da janela do jogo em pixels do dispositivo (base da escala).
- * valorantHeight: altura da resolução que o usuário usa no Valorant.
+ * Draws `spec` centered at (cx, cy), in device pixels.
+ * viewportHeightPx: game window height in device pixels (scale reference).
+ * valorantHeight: height of the resolution the user plays Valorant at.
  */
 export function drawCrosshair(ctx, spec, cx, cy, viewportHeightPx, valorantHeight) {
   const L = layout(spec, viewportHeightPx, valorantHeight);
 
-  // 1) Contorno: une tudo numa camada, apaga onde vai a mira e pinta com a opacidade do contorno.
-  //    Assim o contorno não escurece onde duas partes se encostam.
+  // 1) Outline: merge everything into one layer, erase where the crosshair goes and paint
+  //    it with the outline opacity, so it does not get darker where two parts touch.
   if (L.outlineWidth > 0) {
     const [c, g] = layerFor(ctx.canvas);
     g.fillStyle = g.strokeStyle = rgb(spec.outline.color);
@@ -55,10 +62,16 @@ export function drawCrosshair(ctx, spec, cx, cy, viewportHeightPx, valorantHeigh
     ctx.drawImage(c, 0, 0);
   }
 
-  // 2) Mira: uma camada por opacidade, para partes que se sobrepõem não ficarem mais fortes.
+  // 2) Crosshair: one layer per opacity, so overlapping parts do not get stronger.
   const groups = new Map();
-  for (const f of L.fills) { if (!groups.has(f.alpha)) groups.set(f.alpha, []); groups.get(f.alpha).push(f); }
-  for (const s of L.shapes) { if (!groups.has(s.alpha)) groups.set(s.alpha, []); groups.get(s.alpha).push(s); }
+  for (const f of L.fills) {
+    if (!groups.has(f.alpha)) groups.set(f.alpha, []);
+    groups.get(f.alpha).push(f);
+  }
+  for (const s of L.shapes) {
+    if (!groups.has(s.alpha)) groups.set(s.alpha, []);
+    groups.get(s.alpha).push(s);
+  }
   for (const [alpha, items] of groups) {
     const [c, g] = layerFor(ctx.canvas);
     g.fillStyle = g.strokeStyle = rgb(spec.color);
@@ -72,11 +85,11 @@ export function drawCrosshair(ctx, spec, cx, cy, viewportHeightPx, valorantHeigh
   ctx.globalAlpha = 1;
 }
 
-/** Mira padrão do jogo (a mesma de antes): cruz verde de 14 × 2 px de tela com contorno escuro. */
+/** Default crosshair: green 14 × 2 screen px cross with a dark outline. */
 export function defaultSpec(cssHeight) {
   return {
     game: 'default',
-    refHeight: cssHeight, // 1 px de CSS = 1 unidade
+    refHeight: cssHeight, // 1 CSS px = 1 unit
     style: 'cross',
     tStyle: false,
     color: [0, 255, 136],

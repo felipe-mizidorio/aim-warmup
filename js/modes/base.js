@@ -1,21 +1,21 @@
 import * as THREE from 'three';
 
-// Base comum aos modos de treino.
+// Common base of the training modes.
 //
-// Cada modo implementa:
-//   start(scene, ctx)        cria seus objetos na cena
-//   update(dt, ctx)          roda a cada quadro
-//   shoot(raycaster, ctx)    clique do jogador; retorna true se acertou. Pode marcar
-//                            this.lastShot ('head' | 'body' | 'early' | 'none') para
-//                            escolher o som; sem marca, vale acerto ou erro.
-//   results()                { rótulo: texto } para a tela de resultado
-//   metrics()                números crus (usados depois para o histórico)
-//   dispose(scene)           remove seus objetos
+// Each mode implements:
+//   start(scene, ctx)        creates its objects in the scene
+//   update(dt, ctx)          runs every frame
+//   shoot(raycaster, ctx)    player click; returns true on a hit. May set
+//                            this.lastShot ('head' | 'body' | 'early' | 'none') to
+//                            pick the sound; otherwise it is a plain hit or miss.
+//   results()                { label: text } for the results screen (player-facing, in Portuguese)
+//   metrics()                raw numbers (saved to the history)
+//   dispose(scene)           removes its objects
 //
-// ctx = { camera, aimRay(): Raycaster saindo do centro da mira, message(texto) }
+// ctx = { camera, aimRay(): Raycaster from the crosshair center, message(text) }
 //
-// O construtor recebe os parâmetros do nível de dificuldade para o modo
-// (veja js/difficulty.js). `penalty` guarda os pontos perdidos por erros.
+// The constructor receives the difficulty parameters for the mode (see
+// js/difficulty.js). `penalty` holds the points lost to misses.
 
 export class Mode {
   constructor(cfg = {}) {
@@ -27,19 +27,34 @@ export class Mode {
     this.lastShot = null;
   }
 
-  start(scene) { scene.add(this.group); }
+  start(scene) {
+    scene.add(this.group);
+  }
   update() {}
-  shoot() { this.shots++; return false; }
+  shoot() {
+    this.shots++;
+    return false;
+  }
 
-  get score() { return Math.max(0, this.hits * 100 - this.penalty); }
-  get accuracy() { return this.shots ? this.hits / this.shots : null; }
+  get score() {
+    return Math.max(0, this.hits * 100 - this.penalty);
+  }
+  get accuracy() {
+    return this.shots ? this.hits / this.shots : null;
+  }
 
-  results() { return { Pontos: this.score, Precisão: pct(this.accuracy) }; }
-  metrics() { return { score: this.score, accuracy: this.accuracy }; }
+  results() {
+    return { Pontos: this.score, Precisão: pct(this.accuracy) };
+  }
+  metrics() {
+    return { score: this.score, accuracy: this.accuracy };
+  }
 
   dispose(scene) {
     scene.remove(this.group);
-    this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    this.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+    });
     this.group.clear();
   }
 }
@@ -48,7 +63,7 @@ export const pct = (v) => (v == null ? '–' : `${(v * 100).toFixed(1)}%`);
 export const ms = (v) => (v == null ? '–' : `${Math.round(v)} ms`);
 export const avg = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 
-/** Ponto a `dist` unidades da câmera, desviado em graus da direção da mira atual. */
+/** Point `dist` units away from the camera, offset in degrees from the current aim direction. */
 export function pointNearAim(camera, dist, yawOffsetDeg, pitchOffsetDeg) {
   const yaw = camera.rotation.y + THREE.MathUtils.degToRad(yawOffsetDeg);
   const pitch = camera.rotation.x + THREE.MathUtils.degToRad(pitchOffsetDeg);
@@ -59,18 +74,18 @@ export function pointNearAim(camera, dist, yawOffsetDeg, pitchOffsetDeg) {
   ).add(camera.position);
 }
 
-/** Cor dos alvos que não devem ser acertados (distratores), igual em todos os modos. */
+/** Color of the targets that must not be hit (distractors), the same in every mode. */
 export const DISTRACTOR_COLOR = 0x3d8bff;
 export const DISTRACTOR_EMISSIVE = 0x0b2a66;
 
 /**
- * Movimento simples na parede: velocidade em x/y que, se `turn`, muda de
- * direção em intervalos aleatórios. Retorna { vx, vy, turnIn }.
+ * Simple movement on the wall: x/y velocity which, with `turn`, changes
+ * direction at random intervals. Returns { vx, vy, turnIn }.
  */
 export function randomVelocity(speed) {
   const a = Math.random() * Math.PI * 2;
   return { vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, turnIn: THREE.MathUtils.randFloat(0.5, 1.2) };
 }
 
-/** Número aleatório em [min, max] com sinal aleatório. */
+/** Random number in [min, max] with a random sign. */
 export const signedRand = (min, max) => THREE.MathUtils.randFloat(min, max) * (Math.random() < 0.5 ? -1 : 1);

@@ -1,49 +1,103 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { saveSession, loadHistory, clearHistory, stepsForMode, summarize, compareStep } from '../js/stats.js';
 
-const a = (c, m) => { if (!c) throw new Error('FALHOU: ' + m); console.log('ok', m); };
+const HISTORY_KEY = 'aim-warmup:history';
 
-// localStorage falso para rodar no Node
-const store = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; }, removeItem(k) { delete this.data[k]; } };
+/** Fake localStorage, to run in Node. */
+function fakeStorage(data = {}) {
+  return {
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => {
+      data[k] = v;
+    },
+    removeItem: (k) => {
+      delete data[k];
+    },
+  };
+}
 
 const flick = (hits, seconds) => ({ key: 'flick', name: 'Flicks', seconds, metrics: { hits } });
 const reaction = (ms) => ({ key: 'reaction', name: 'Reação', seconds: 60, metrics: { avgReactionMs: ms } });
 
-a(loadHistory(store).length === 0, 'histórico começa vazio');
-store.data['aim-warmup:history'] = '{corrompido';
-a(loadHistory(store).length === 0, 'histórico corrompido não quebra');
-clearHistory(store);
+function historyOf(...sessions) {
+  const storage = fakeStorage();
+  for (const session of sessions) saveSession(session, storage);
+  return loadHistory(storage);
+}
 
-saveSession({ date: '2026-12-01', kind: 'flick', steps: [flick(60, 60)] }, store);
-saveSession({ date: '2026-12-02', kind: 'routine', steps: [flick(75, 75), reaction(300)] }, store);
-const h = loadHistory(store);
-a(h.length === 2, 'salva duas sessões');
+test('loading and saving', async (t) => {
+  await t.test('history starts empty', () => {
+    assert.deepEqual(loadHistory(fakeStorage()), []);
+  });
+  await t.test('corrupted history does not break the game', () => {
+    assert.deepEqual(loadHistory(fakeStorage({ [HISTORY_KEY]: '{corrupted' })), []);
+  });
+  await t.test('clearing removes every session', () => {
+    const storage = fakeStorage();
+    saveSession({ date: '2026-12-01', kind: 'flick', steps: [flick(60, 60)] }, storage);
+    assert.equal(loadHistory(storage).length, 1);
+    clearHistory(storage);
+    assert.deepEqual(loadHistory(storage), []);
+  });
+});
 
-const pts = stepsForMode(h, 'flick');
-a(pts.length === 2 && pts[0].value === 60 && pts[1].value === 60, 'alvos/min normaliza pela duração (60 em 60s = 75 em 75s)');
+test('metrics and records', async (t) => {
+  const history = historyOf(
+    { date: '2026-12-01', kind: 'flick', steps: [flick(60, 60)] },
+    { date: '2026-12-02', kind: 'routine', steps: [flick(75, 75), reaction(300)] },
+  );
 
-const s = summarize(pts, 'flick');
-a(s.best === 60 && s.recentAvg === 60, 'resumo: melhor e média');
+  await t.test('targets per minute do not depend on the duration', () => {
+    const points = stepsForMode(history, 'flick');
+    assert.deepEqual(
+      points.map((p) => p.value),
+      [60, 60],
+    );
+    const { best, recentAvg } = summarize(points, 'flick');
+    assert.deepEqual([best, recentAvg], [60, 60]);
+  });
+  await t.test('more flick targets is a record', () => {
+    const result = compareStep(history, flick(70, 60));
+    assert.ok(result.isRecord);
+    assert.ok(Math.abs(result.vsAvg - 1 / 6) < 1e-9);
+  });
+  await t.test('for reaction time, lower is better', () => {
+    const slower = compareStep(history, reaction(330));
+    assert.ok(!slower.isRecord && slower.vsAvg < 0);
+    const faster = compareStep(history, reaction(250));
+    assert.ok(faster.isRecord && faster.vsAvg > 0);
+  });
+  await t.test('detects the first time in a mode', () => {
+    assert.ok(compareStep(history, { key: 'tracking', seconds: 60, metrics: { accuracy: 0.5 } }).first);
+  });
+});
 
-const rec = compareStep(h, flick(70, 60));
-a(rec.isRecord && Math.abs(rec.vsAvg - 1 / 6) < 1e-9, 'recorde de flick e +16,7% sobre a média');
+test('difficulty levels', async (t) => {
+  const history = historyOf(
+    { date: '2026-12-01', kind: 'flick', steps: [flick(60, 60)] }, // before levels existed
+    { date: '2026-12-02', kind: 'flick', level: 'medio', steps: [flick(66, 60)] }, // legacy Portuguese key
+    { date: '2026-12-03', kind: 'flick', level: 'insano', steps: [flick(30, 60)] },
+    { date: '2026-12-04', kind: 'flick', level: 'insane', steps: [flick(32, 60)] },
+  );
+  const values = (level) => stepsForMode(history, 'flick', level).map((p) => p.value);
 
-const slower = compareStep(h, reaction(330));
-a(!slower.isRecord && slower.vsAvg < 0, 'reação mais lenta não é recorde e fica negativa');
-const faster = compareStep(h, reaction(250));
-a(faster.isRecord && faster.vsAvg > 0, 'reação mais rápida é recorde (menor é melhor)');
-
-a(compareStep(h, { key: 'tracking', seconds: 60, metrics: { accuracy: 0.5 } }).first, 'primeira vez num modo');
-
-// ---------- Níveis de dificuldade ----------
-clearHistory(store);
-saveSession({ date: '2026-12-01', kind: 'flick', steps: [flick(60, 60)] }, store);                  // antiga, sem nível = Médio
-saveSession({ date: '2026-12-02', kind: 'flick', level: 'medio', steps: [flick(66, 60)] }, store);
-saveSession({ date: '2026-12-03', kind: 'flick', level: 'insano', steps: [flick(30, 60)] }, store);
-const hl = loadHistory(store);
-a(stepsForMode(hl, 'flick', 'medio').length === 2, 'sessão sem nível conta como Médio');
-a(stepsForMode(hl, 'flick', 'insano').length === 1 && stepsForMode(hl, 'flick', 'insano')[0].level === 'insano', 'Insano separado do Médio');
-a(stepsForMode(hl, 'flick', 'facil').length === 0, 'nível nunca jogado fica vazio');
-a(stepsForMode(hl, 'flick').length === 3, 'sem nível, junta tudo');
-a(compareStep(hl, flick(40, 60), 'insano').isRecord, 'recorde comparado só dentro do Insano (40 > 30)');
-a(!compareStep(hl, flick(40, 60), 'medio').isRecord, 'no Médio, 40 não é recorde (melhor é 66)');
-a(compareStep(hl, flick(10, 60), 'dificil').first, 'primeira vez no Difícil');
+  await t.test('sessions without a level count as Medium', () => {
+    assert.deepEqual(values('medium'), [60, 66]);
+  });
+  await t.test('sessions with legacy keys are grouped with the current ones', () => {
+    assert.deepEqual(values('insane'), [30, 32]);
+    assert.ok(stepsForMode(history, 'flick', 'insane').every((p) => p.level === 'insane'));
+  });
+  await t.test('a level never played is empty', () => {
+    assert.deepEqual(values('easy'), []);
+  });
+  await t.test('without a level, everything is included', () => {
+    assert.equal(values(undefined).length, 4);
+  });
+  await t.test('records are compared within the same level', () => {
+    assert.ok(compareStep(history, flick(40, 60), 'insane').isRecord);
+    assert.ok(!compareStep(history, flick(40, 60), 'medium').isRecord);
+    assert.ok(compareStep(history, flick(10, 60), 'hard').first);
+  });
+});
