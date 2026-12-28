@@ -9,6 +9,7 @@ import { initProgress, openProgress } from './progress.js';
 import { parseCrosshairCode } from './crosshair/index.js';
 import { drawCrosshair, defaultSpec } from './crosshair/draw.js';
 import { Sound } from './audio.js';
+import { storageKey } from './storage.js';
 import { LEVELS, levelKey, levelParams } from './difficulty.js';
 
 const MODES = { flick: FlickMode, tracking: TrackingMode, headshot: HeadshotMode, reaction: ReactionMode };
@@ -19,7 +20,7 @@ const INTERLUDE_SECONDS = 3; // countdown between routine steps
 const $ = (id) => document.getElementById(id);
 
 // ---------- Settings (saved in the browser) ----------
-const SETTINGS_KEY = 'aim-warmup:settings';
+const SETTINGS_KEY = storageKey('settings');
 const settings = Object.assign(
   { game: 'cs2', sens: GAMES.cs2.defaultSens, dpi: 800, crosshairCode: '', valorantHeight: 1080 },
   JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'),

@@ -122,6 +122,7 @@ O fluxo de branches, o padrão de commits e as verificações das PRs estão em 
 - `js/sensitivity.js`: conversão de sensibilidade
 - `js/difficulty.js`: níveis de dificuldade e os parâmetros de cada modo em cada nível
 - `js/stats.js`: histórico salvo no navegador, recordes e médias
+- `js/storage.js`: nomes das chaves salvas no navegador (a versão de teste usa as suas)
 - `js/progress.js`: tela de Progresso e gráfico
 - `js/audio.js`: sons sintetizados e controle de volume
 - `js/crosshair/`: leitura dos códigos de mira (`valorant.js`, `cs2.js`), cálculo em pixels (`index.js`) e desenho (`draw.js`)
