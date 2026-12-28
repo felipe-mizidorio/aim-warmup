@@ -2,11 +2,11 @@
 
 ## Branches
 
-| Branch         | Purpose                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| `main`         | What is live. GitHub Pages publishes every change. Only receives pull requests from `develop`. |
-| `develop`      | Integration branch. Every feature and fix goes here first.                                     |
-| `type/summary` | Short-lived work branches, created from `develop`, e.g. `feat/crouch-peek`, `fix/muted-sound`. |
+| Branch         | Purpose                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`         | What is live. Published to https://felipe-mizidorio.github.io/aim-warmup/. Only receives pull requests from `develop`.                      |
+| `develop`      | Integration branch. Every feature and fix goes here first. Published to https://felipe-mizidorio.github.io/aim-warmup/develop/ for testing. |
+| `type/summary` | Short-lived work branches, created from `develop`, e.g. `feat/crouch-peek`, `fix/muted-sound`.                                              |
 
 1. Create a branch from `develop`.
 2. Open a pull request into `develop` and **squash** it once the checks pass.
@@ -42,6 +42,10 @@ npx playwright install chromium   # only for the browser tests
 ```
 
 `npm run format` fixes the formatting. The game itself has no build step: Node.js is only needed for these tools.
+
+## Publishing
+
+`.github/workflows/deploy.yml` publishes both branches on every push to either of them: `main` at the root of the site and `develop` under `/develop/`. The test version saves its settings and history separately (see `js/storage.js`).
 
 ## Saved data
 

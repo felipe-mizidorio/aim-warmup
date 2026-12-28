@@ -1,4 +1,5 @@
 import { levelKey } from './difficulty.js';
+import { storageKey } from './storage.js';
 
 // Session history, saved in the browser itself (localStorage).
 //
@@ -9,7 +10,7 @@ import { levelKey } from './difficulty.js';
 // Charts use one metric per mode that does not depend on the step duration
 // (a single mode lasts 60 s, a routine step 75 s), so they can be compared.
 
-const KEY = 'aim-warmup:history';
+const KEY = storageKey('history');
 const MAX_SESSIONS = 1000;
 
 export const MODE_METRICS = {
